@@ -8,6 +8,8 @@ from sqlalchemy import (
     DateTime,
     Boolean,
     CheckConstraint,
+    Index,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,6 +23,14 @@ class User(Base):
         CheckConstraint("hp >= 0", name="ck_users_hp_non_negative"),
         CheckConstraint("max_hp > 0", name="ck_users_max_hp_positive"),
         CheckConstraint("hp <= max_hp", name="ck_users_hp_within_max"),
+        # Serves the leaderboard ordering: hp, then level, then xp, then id.
+        Index(
+            "ix_users_leaderboard",
+            text("hp DESC"),
+            text("level DESC"),
+            text("xp DESC"),
+            text("id ASC"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)

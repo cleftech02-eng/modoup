@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from config import get_settings
-from routers import auth, realm, lesson, profile, activity
+from routers import auth, realm, lesson, profile, activity, leaderboard
 
 settings = get_settings()
 
@@ -24,6 +24,7 @@ app.include_router(realm.router)
 app.include_router(lesson.router)
 app.include_router(profile.router)
 app.include_router(activity.router)
+app.include_router(leaderboard.router)
 
 
 @app.get("/")

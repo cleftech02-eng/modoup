@@ -13,7 +13,14 @@ from sqlalchemy import func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from model import LessonCompletion, PlayerStats, User, XpTransaction
+from model import (
+    Lesson,
+    LessonCompletion,
+    PlayerStats,
+    Realm,
+    User,
+    XpTransaction,
+)
 
 #: XP needed for each level. Level N is reached at ``N * XP_PER_LEVEL`` total XP.
 XP_PER_LEVEL = 100
@@ -164,4 +171,76 @@ def get_progress(db: Session, user_id: int) -> dict:
         "xp": user.xp,
         "level": user.level,
         "xp_for_next_level": xp_required_for_next_level(user.level),
+    }
+
+
+def get_dashboard(db: Session, user: User) -> dict:
+    """Compose the full player dashboard in one place.
+
+    Values that exist are read from their authority (the ledger-derived
+    totals on the user row, real completion counts); values whose source does
+    not exist yet report zero rather than a guess.
+    """
+    progress = get_progress(db, user.id)
+    stats = db.get(PlayerStats, user.id)
+
+    total_lessons = db.query(func.count(Lesson.id)).scalar() or 0
+    completed = progress["completed_lessons"]
+    overall_percent = (
+        round(completed / total_lessons * 100) if total_lessons else 0
+    )
+
+    realm = None
+    realm_total = 0
+    realm_completed = 0
+
+    if user.current_realm_id is not None:
+        realm = db.get(Realm, user.current_realm_id)
+
+        if realm is not None:
+            realm_total = (
+                db.query(func.count(Lesson.id))
+                .filter(Lesson.realm_id == realm.id)
+                .scalar()
+                or 0
+            )
+            realm_completed = (
+                db.query(func.count(LessonCompletion.id))
+                .join(Lesson, Lesson.id == LessonCompletion.lesson_id)
+                .filter(
+                    LessonCompletion.user_id == user.id,
+                    Lesson.realm_id == realm.id,
+                )
+                .scalar()
+                or 0
+            )
+
+    realm_percent = (
+        round(realm_completed / realm_total * 100) if realm_total else 0
+    )
+
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "email": user.email,
+        "level": progress["level"],
+        "xp": progress["xp"],
+        "xp_for_next_level": progress["xp_for_next_level"],
+        "hp": progress["hp"],
+        "max_hp": progress["max_hp"],
+        "completed_lessons": completed,
+        "started_lessons": stats.total_lessons_started if stats else 0,
+        "learning_seconds": stats.total_learning_seconds if stats else 0,
+        "realm": realm,
+        "realm_total_lessons": int(realm_total),
+        "realm_completed_lessons": int(realm_completed),
+        "realm_progress_percent": realm_percent,
+        "total_lessons": int(total_lessons),
+        "overall_progress_percent": overall_percent,
+        "current_streak": stats.current_streak if stats else 0,
+        "longest_streak": stats.longest_streak if stats else 0,
+        "total_active_days": stats.total_active_days if stats else 0,
+        "created_at": user.created_at,
+        "last_active_at": stats.last_completion_at if stats else None,
+        "last_activity_date": stats.last_activity_date if stats else None,
     }
