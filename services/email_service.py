@@ -19,8 +19,13 @@ def get_verification_expiry() -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=5)
 
 
+def _base_url() -> str:
+    """Public base URL of this API, without a trailing slash."""
+    return settings.BASE_URL.rstrip("/")
+
+
 def create_verification_link(token: str) -> str:
-    return f"http://127.0.0.1:8000/auth/verify-email?token={token}"
+    return f"{_base_url()}/auth/verify-email?token={token}"
 
 
 def build_verification_email(
@@ -80,7 +85,7 @@ def get_password_reset_expiry() -> datetime:
 
 
 def create_password_reset_link(token: str) -> str:
-    return f"http://127.0.0.1:8000/auth/reset-password?token={token}"
+    return f"{_base_url()}/auth/reset-password?token={token}"
 
 
 def build_password_reset_email(

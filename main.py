@@ -9,13 +9,11 @@ settings = get_settings()
 
 app = FastAPI()
 
-# Temporary development and deployment configuration.
+# Allowed origins come from settings so the deployed frontend can be added
+# without editing code.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

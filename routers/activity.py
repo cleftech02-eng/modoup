@@ -17,6 +17,7 @@ def activity_feed(
 ):
     return (
         db.query(Activity)
+        .filter(Activity.user_id == current_user.id)
         .order_by(Activity.created_at.desc(), Activity.id.desc())
         .limit(limit)
         .all()

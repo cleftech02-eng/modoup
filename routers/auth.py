@@ -25,10 +25,19 @@ from services.password_reset import (
     request_password_reset,
     reset_user_password
 )
+
+from services.security_service import (
+    check_rate_limit,
+    record_failed_attempt,
+    reset_attempts,
+)
 from config import get_settings
 settings = get_settings()
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
+
+# Identifier used by the login lockout in services.security_service.
+LOGIN_ACTION = "login"
 
 
 @router.get("/")
@@ -61,27 +70,48 @@ def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
-    user = db.query(User).filter(
-        User.email == form.username.strip().lower()
-    ).first()
+    identifier = form.username.strip().lower()
 
-    # 1. Check email and password
+    # 1. Refuse requests while this identifier is locked out
+    allowed, retry_after = check_rate_limit(db, LOGIN_ACTION, identifier)
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    # 2. Check email and password
+    user = db.query(User).filter(User.email == identifier).first()
+
     if not user or not user.password_hash or not verify_password(
         form.password, user.password_hash
     ):
+        blocked = record_failed_attempt(db, LOGIN_ACTION, identifier)
+
+        if blocked:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Too many failed login attempts. Please try again later.",
+            )
+
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password"
         )
 
-    # 2. Block unverified users
+    # 3. Block unverified users
     if not user.is_verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Please verify your email before logging in."
         )
 
-    # 3. Issue access token
+    # 4. Successful login clears the failure counter
+    reset_attempts(db, LOGIN_ACTION, identifier)
+
+    # 5. Issue access token
     return Token(
         access_token=create_access_token(user.id)
     )

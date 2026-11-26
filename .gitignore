@@ -1,7 +1,3 @@
-DATABASE_URL=postgresql://postgres:johart12@localhost:5432/modoup_db
-SECRET_KEY="377cb27203db16e45ecf77747280f0351e0025b899483f28f7def3df4b77f6be"
-ENVIRONMENT=development
-DEBUG=True
 
 venv/
 venv
