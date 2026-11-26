@@ -6,7 +6,12 @@ from auth.dependencies import get_current_user
 from database import get_db
 from model import Activity, Lesson, LessonCompletion, User
 from schemes.lesson import CompleteOut, LessonOut
-from services.progress_service import get_progress
+from services.progress_service import (
+    LESSON_XP_DEFAULT,
+    award_xp,
+    get_progress,
+    refresh_player_stats,
+)
 
 router = APIRouter(prefix="/lessons", tags=["Lessons"])
 
@@ -70,6 +75,16 @@ def complete_lesson(
         type="lesson_completed",
         message=f"{current_user.full_name} completed '{lesson.title}'",
     ))
+    # Award through the ledger so a repeated request cannot double-pay.
+    award_xp(
+        db,
+        user_id=current_user.id,
+        amount=LESSON_XP_DEFAULT,
+        source_type="lesson",
+        source_id=lesson.id,
+    )
+    refresh_player_stats(db, current_user.id)
+
     try:
         db.commit()
     except IntegrityError:

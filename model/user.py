@@ -1,7 +1,14 @@
 
 from datetime import datetime
 
-from sqlalchemy import String, Integer, ForeignKey, DateTime, Boolean
+from sqlalchemy import (
+    String,
+    Integer,
+    ForeignKey,
+    DateTime,
+    Boolean,
+    CheckConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -9,6 +16,12 @@ from database import Base
 
 class User(Base):
     __tablename__ = "users"
+
+    __table_args__ = (
+        CheckConstraint("hp >= 0", name="ck_users_hp_non_negative"),
+        CheckConstraint("max_hp > 0", name="ck_users_max_hp_positive"),
+        CheckConstraint("hp <= max_hp", name="ck_users_hp_within_max"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
 
@@ -60,6 +73,21 @@ class User(Base):
         default=1,
     )
 
+    #: Total earned XP. Written only through the xp_transactions ledger.
+    xp: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        nullable=False,
+    )
+
+    #: Ceiling for hp. HP is health, not progress: it starts full and is lost
+    #: through gameplay, never earned by completing lessons.
+    max_hp: Mapped[int] = mapped_column(
+        Integer,
+        default=100,
+        nullable=False,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow,
@@ -79,4 +107,17 @@ class User(Base):
     activities = relationship(
         "Activity",
         back_populates="user",
+    )
+
+    xp_transactions = relationship(
+        "XpTransaction",
+        back_populates="user",
+        cascade="all, delete-orphan",
+    )
+
+    stats = relationship(
+        "PlayerStats",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
     )
