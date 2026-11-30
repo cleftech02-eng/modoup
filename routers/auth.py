@@ -36,7 +36,7 @@ settings = get_settings()
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
-# Identifier used by the login lockout in services.security_service.
+
 LOGIN_ACTION = "login"
 
 
@@ -72,7 +72,7 @@ def login(
 ):
     identifier = form.username.strip().lower()
 
-    # 1. Refuse requests while this identifier is locked out
+
     allowed, retry_after = check_rate_limit(db, LOGIN_ACTION, identifier)
 
     if not allowed:
@@ -82,7 +82,7 @@ def login(
             headers={"Retry-After": str(retry_after)},
         )
 
-    # 2. Check email and password
+
     user = db.query(User).filter(User.email == identifier).first()
 
     if not user or not user.password_hash or not verify_password(
@@ -101,17 +101,17 @@ def login(
             detail="Incorrect email or password"
         )
 
-    # 3. Block unverified users
+
     if not user.is_verified:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Please verify your email before logging in."
         )
 
-    # 4. Successful login clears the failure counter
+
     reset_attempts(db, LOGIN_ACTION, identifier)
 
-    # 5. Issue access token
+
     return Token(
         access_token=create_access_token(user.id)
     )
@@ -128,7 +128,7 @@ def logout(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Decode the already-validated token to get its expiry
+
     payload = jwt.decode(
         token,
         settings.SECRET_KEY,
@@ -140,12 +140,12 @@ def logout(
         tz=timezone.utc
     )
 
-    # Hash the token before storing it
+
     token_hash = hashlib.sha256(
         token.encode("utf-8")
     ).hexdigest()
 
-    # Save the revoked token
+
     revoked_token = RevokedToken(
         token_hash=token_hash,
         expires_at=expires_at
@@ -164,10 +164,10 @@ def verify_email(
     token: str,
     db: Session = Depends(get_db)
 ):
-    # 1. Hash the received token
+
     token_hash = hash_verification_token(token)
 
-    # 2. Find the verification record
+
     verification = db.query(EmailVerification).filter(
         EmailVerification.token_hash == token_hash
     ).first()
@@ -178,14 +178,14 @@ def verify_email(
             detail="Invalid verification link"
         )
 
-    # 3. Check whether token was already used
+
     if verification.used_at is not None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="This verification link has already been used"
         )
 
-    # 4. Check token expiry
+
     now = datetime.now(timezone.utc)
     expires_at = verification.expires_at
 
@@ -198,7 +198,7 @@ def verify_email(
             detail="Verification link has expired"
         )
 
-    # 5. Find the user
+
     user = db.query(User).filter(
         User.id == verification.user_id
     ).first()
@@ -209,7 +209,7 @@ def verify_email(
             detail="User not found"
         )
 
-    # 6. Verify account and consume token
+
     user.is_verified = True
     verification.used_at = now
 

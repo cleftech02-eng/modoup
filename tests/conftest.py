@@ -1,33 +1,21 @@
-"""Postgres-backed test harness.
-
-Every test runs inside an outer transaction that is rolled back afterwards, so
-the suite never leaves rows behind and tests cannot leak state into each other.
-
-The schema is created from the SQLAlchemy models. Migrations are verified
-separately with `alembic upgrade head`, so this harness tests behaviour, not
-migration history.
-
-Requires TEST_DATABASE_URL to point at a dedicated database. The suite refuses
-to run against the application database.
-"""
 
 import sys
 from pathlib import Path
 
-# Make the project root importable however pytest is invoked.
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import pytest  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
-from sqlalchemy import create_engine  # noqa: E402
-from sqlalchemy.orm import Session  # noqa: E402
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
-from auth.jwt import create_access_token  # noqa: E402
-from auth.password import hash_password  # noqa: E402
-from config import get_settings  # noqa: E402
-from database import Base, get_db  # noqa: E402
-import model  # noqa: E402,F401  (registers every table on Base.metadata)
-from main import app  # noqa: E402
+from auth.jwt import create_access_token
+from auth.password import hash_password
+from config import get_settings
+from database import Base, get_db
+import model
+from main import app
 
 _settings = get_settings()
 _TEST_DATABASE_URL = _settings.TEST_DATABASE_URL.strip()

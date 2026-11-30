@@ -68,21 +68,21 @@ class PlayerStats(Base):
         nullable=False,
     )
 
-    #: Populated from lesson sessions in a later phase.
+
     total_lessons_started: Mapped[int] = mapped_column(
         Integer,
         default=0,
         nullable=False,
     )
 
-    #: Accumulated learning time, populated from lesson sessions.
+
     total_learning_seconds: Mapped[int] = mapped_column(
         Integer,
         default=0,
         nullable=False,
     )
 
-    #: Populated from qualifying activity days in a later phase.
+
     current_streak: Mapped[int] = mapped_column(
         Integer,
         default=0,

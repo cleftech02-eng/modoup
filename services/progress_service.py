@@ -22,10 +22,10 @@ from model import (
     XpTransaction,
 )
 
-#: XP needed for each level. Level N is reached at ``N * XP_PER_LEVEL`` total XP.
+
 XP_PER_LEVEL = 100
 
-#: Fallback lesson reward until lessons carry their own ``xp_reward``.
+
 LESSON_XP_DEFAULT = 10
 
 
@@ -94,15 +94,15 @@ def award_xp(
     )
 
     try:
-        # A savepoint keeps a losing race from poisoning the outer transaction.
+
         with db.begin_nested():
             db.add(transaction)
     except IntegrityError:
         return None
 
-    # Atomic increment: the database evaluates `xp = xp + amount` against the
-    # row it holds the lock on, so concurrent awards cannot lose a write, and
-    # RETURNING gives the true resulting total.
+
+
+
     new_xp = db.execute(
         update(User)
         .where(User.id == user_id)
@@ -111,9 +111,9 @@ def award_xp(
         .execution_options(synchronize_session=False)
     ).scalar_one()
 
-    # Level follows that total. The `level < new_level` guard makes the write
-    # upward-only, so a slower transaction cannot roll a higher level back to
-    # the value it computed from an older, smaller total.
+
+
+
     new_level = level_for_xp(new_xp)
     db.execute(
         update(User)
@@ -122,9 +122,9 @@ def award_xp(
         .execution_options(synchronize_session=False)
     )
 
-    # The instance still holds the values it was loaded with. Expire them so
-    # callers read the truth instead of a stale cache, and so nothing flushes
-    # the old total back over the new one.
+
+
+
     db.expire(user, ["xp", "level"])
 
     return transaction
@@ -184,10 +184,30 @@ def get_dashboard(db: Session, user: User) -> dict:
     progress = get_progress(db, user.id)
     stats = db.get(PlayerStats, user.id)
 
-    total_lessons = db.query(func.count(Lesson.id)).scalar() or 0
+
+
+    total_lessons = (
+        db.query(func.count(Lesson.id))
+        .filter(Lesson.is_required.is_(True), Lesson.is_published.is_(True))
+        .scalar()
+        or 0
+    )
     completed = progress["completed_lessons"]
+    completed_required = (
+        db.query(func.count(LessonCompletion.id))
+        .join(Lesson, Lesson.id == LessonCompletion.lesson_id)
+        .filter(
+            LessonCompletion.user_id == user.id,
+            Lesson.is_required.is_(True),
+            Lesson.is_published.is_(True),
+        )
+        .scalar()
+        or 0
+    )
     overall_percent = (
-        round(completed / total_lessons * 100) if total_lessons else 0
+        round(completed_required / total_lessons * 100)
+        if total_lessons
+        else 0
     )
 
     realm = None
@@ -200,7 +220,11 @@ def get_dashboard(db: Session, user: User) -> dict:
         if realm is not None:
             realm_total = (
                 db.query(func.count(Lesson.id))
-                .filter(Lesson.realm_id == realm.id)
+                .filter(
+                    Lesson.realm_id == realm.id,
+                    Lesson.is_required.is_(True),
+                    Lesson.is_published.is_(True),
+                )
                 .scalar()
                 or 0
             )
@@ -210,6 +234,8 @@ def get_dashboard(db: Session, user: User) -> dict:
                 .filter(
                     LessonCompletion.user_id == user.id,
                     Lesson.realm_id == realm.id,
+                    Lesson.is_required.is_(True),
+                    Lesson.is_published.is_(True),
                 )
                 .scalar()
                 or 0

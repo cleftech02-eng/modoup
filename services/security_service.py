@@ -74,7 +74,7 @@ def check_rate_limit(
 
         return False, max(remaining_seconds, 1)
 
-    # Lockout has expired.
+
     record.attempts = 0
     record.blocked_until = None
     record.window_started_at = now
@@ -115,7 +115,7 @@ def record_failed_attempt(
 
         return False
 
-    # Do not continue counting during an active lockout.
+
     if record.blocked_until is not None:
         blocked_until = normalize_datetime(
             record.blocked_until
@@ -124,7 +124,7 @@ def record_failed_attempt(
         if now < blocked_until:
             return True
 
-        # Lockout expired. Start a new attempt cycle.
+
         record.attempts = 0
         record.blocked_until = None
         record.window_started_at = now

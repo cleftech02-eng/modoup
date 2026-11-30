@@ -2,7 +2,7 @@
 
 from model import Lesson, LessonCompletion, Realm
 
-#: Fields the frontend already consumes. They must survive unchanged.
+
 ORIGINAL_FIELDS = (
     "id",
     "full_name",
@@ -18,7 +18,12 @@ ORIGINAL_FIELDS = (
 
 
 def _seed_realm(db_session, lessons=3):
-    realm = Realm(name="Frontend", slug="frontend", description="front end")
+    realm = Realm(
+        name="Frontend",
+        slug="frontend",
+        description="front end",
+        order_index=1,
+    )
     db_session.add(realm)
     db_session.flush()
 
@@ -119,7 +124,7 @@ def test_dashboard_reports_zero_engagement_until_those_systems_exist(
     body = client.get("/profile/me", headers=auth_headers(user)).json()
 
     assert body["completed_lessons"] == 1
-    # Sessions and activity days do not exist yet, so these are honest zeros.
+
     assert body["current_streak"] == 0
     assert body["longest_streak"] == 0
     assert body["total_active_days"] == 0
@@ -129,3 +134,62 @@ def test_dashboard_reports_zero_engagement_until_those_systems_exist(
 
 def test_dashboard_requires_authentication(client):
     assert client.get("/profile/me").status_code == 401
+
+
+def test_progress_ignores_optional_and_unpublished_lessons(
+    client, db_session, make_user, auth_headers
+):
+    """The dashboard and the realm map must agree on what counts."""
+    user = make_user(email="progress-basis@example.com")
+
+    realm = Realm(
+        name="Frontend",
+        slug="frontend",
+        description="front end",
+        order_index=1,
+    )
+    db_session.add(realm)
+    db_session.flush()
+
+    required = Lesson(
+        title="Required",
+        content="body",
+        order_index=1,
+        realm_id=realm.id,
+    )
+    optional = Lesson(
+        title="Optional",
+        content="body",
+        order_index=2,
+        realm_id=realm.id,
+        is_required=False,
+    )
+    hidden = Lesson(
+        title="Hidden",
+        content="body",
+        order_index=3,
+        realm_id=realm.id,
+        is_published=False,
+    )
+    db_session.add_all([required, optional, hidden])
+    db_session.commit()
+
+    user.current_realm_id = realm.id
+    db_session.commit()
+
+    for lesson in (required, optional):
+        assert client.post(
+            f"/lessons/{lesson.id}/complete",
+            headers=auth_headers(user),
+        ).status_code == 200
+
+    body = client.get("/profile/me", headers=auth_headers(user)).json()
+
+
+    assert body["total_lessons"] == 1
+    assert body["overall_progress_percent"] == 100
+    assert body["realm_total_lessons"] == 1
+    assert body["realm_progress_percent"] == 100
+
+
+    assert body["completed_lessons"] == 2

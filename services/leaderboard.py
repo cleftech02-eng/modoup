@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from model import User
 
-#: Single definition of the ranking order, shared by the page and the rank lookup.
+
 LEADERBOARD_ORDER = (
     User.hp.desc(),
     User.level.desc(),

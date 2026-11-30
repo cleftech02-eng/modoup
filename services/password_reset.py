@@ -22,8 +22,8 @@ def request_password_reset(db: Session, email: str) -> None:
         User.email == normalized_email
     ).first()
 
-    # Return silently if the account does not exist.
-    # The API will show the same message either way.
+
+
     if user is None:
         return
 
@@ -85,7 +85,7 @@ def reset_user_password(
 
     expires_at = reset_record.expires_at
 
-    # PostgreSQL may return a naive datetime depending on configuration.
+
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=timezone.utc)
 

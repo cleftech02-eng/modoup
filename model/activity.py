@@ -9,10 +9,10 @@ class Activity(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    type: Mapped[str] = mapped_column(String(50))          # e.g. "lesson_completed"
-    message: Mapped[str] = mapped_column(Text)             # e.g. "Ada completed Frontend Lesson 2"
+    type: Mapped[str] = mapped_column(String(50))
+    message: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
-    
+
     user = relationship("User", back_populates="activities")
-    
+

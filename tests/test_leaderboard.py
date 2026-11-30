@@ -9,7 +9,7 @@ def ranked_players(db_session, make_user):
     alpha = make_user(
         email="alpha@example.com", full_name="Alpha", hp=100, level=1, xp=0
     )
-    # Bravo and Echo are identical on hp/level/xp: id decides between them.
+
     bravo = make_user(
         email="bravo@example.com", full_name="Bravo", hp=100, level=2, xp=100
     )
@@ -42,8 +42,8 @@ def test_ordering_is_hp_then_level_then_xp_then_id(
     assert response.status_code == 200
     body = response.json()
 
-    # Charlie has by far the most XP and the highest level, but the lowest HP,
-    # so HP really is the primary metric.
+
+
     assert [row["full_name"] for row in body["entries"]] == [
         "Delta",
         "Bravo",
@@ -94,7 +94,7 @@ def test_pagination_slices_without_reordering(
 
     rest = client.get("/leaderboard?limit=2&offset=2", headers=headers).json()
     assert [row["full_name"] for row in rest["entries"]] == ["Echo", "Alpha"]
-    # Ranks continue from the offset rather than restarting at one.
+
     assert [row["rank"] for row in rest["entries"]] == [3, 4]
 
 

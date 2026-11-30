@@ -17,15 +17,15 @@ from alembic import op
 import sqlalchemy as sa
 
 
-# revision identifiers, used by Alembic.
+
 revision: str = 'b7d21f4c9a10'
 down_revision: Union[str, None] = '822f1dd82b95'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-# Duplicated on purpose: a migration must not import application code that can
-# change underneath it. Keep these in sync with services.progress_service.
+
+
 XP_PER_LEVEL = 100
 LESSON_XP_DEFAULT = 10
 
@@ -111,10 +111,10 @@ def upgrade() -> None:
         ),
     )
 
-    # --- users: xp + max_hp -------------------------------------------------
-    # server_default so the columns can be added to a populated table; the
-    # default is dropped afterwards to match the models, which set values in
-    # Python.
+
+
+
+
     op.add_column(
         'users',
         sa.Column('xp', sa.Integer(), nullable=False, server_default='0'),
@@ -124,7 +124,7 @@ def upgrade() -> None:
         sa.Column('max_hp', sa.Integer(), nullable=False, server_default='100'),
     )
 
-    # HP never meant health before this revision, so start everybody at full.
+
     op.execute("UPDATE users SET hp = max_hp")
 
     op.create_check_constraint(
@@ -143,9 +143,9 @@ def upgrade() -> None:
         'hp <= max_hp',
     )
 
-    # --- backfill -----------------------------------------------------------
-    # One ledger row per historical completion, keyed exactly like future
-    # awards ("lesson" / lesson_id), so replays can never be paid twice.
+
+
+
     op.execute(
         f"""
         INSERT INTO xp_transactions
@@ -156,7 +156,7 @@ def upgrade() -> None:
         """
     )
 
-    # Totals come from the ledger rather than a guess.
+
     op.execute(
         """
         UPDATE users
@@ -170,8 +170,8 @@ def upgrade() -> None:
         """
     )
 
-    # Level is derived from XP. This preserves the level players already saw,
-    # which was 1 + (completed_lessons * 10) // 100.
+
+
     op.execute(
         f"UPDATE users SET level = GREATEST(1, 1 + xp / {XP_PER_LEVEL})"
     )
@@ -179,7 +179,7 @@ def upgrade() -> None:
     op.alter_column('users', 'xp', server_default=None)
     op.alter_column('users', 'max_hp', server_default=None)
 
-    # --- player_stats rows for existing players -----------------------------
+
     op.execute(
         """
         INSERT INTO player_stats

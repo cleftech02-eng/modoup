@@ -50,13 +50,13 @@ def _run_workers(engine, user_id, count, amount, barrier):
     def worker(source_id):
         session = Session(engine)
         try:
-            # Load the user before the barrier: this is the shared stale read
-            # that used to cause the lost update.
+
+
             session.get(User, user_id)
             barrier.wait(timeout=20)
             award_xp(session, user_id, amount, "lesson", source_id)
             session.commit()
-        except Exception as error:  # noqa: BLE001 - surfaced to the assertion
+        except Exception as error:
             session.rollback()
             failures.append(error)
         finally:
@@ -95,8 +95,8 @@ def test_two_concurrent_awards_both_count(engine):
 
             assert _ledger_rows(session, user_id) == 2
             assert user.xp == 2 * amount
-            # Level comes from the total the database produced, not from a
-            # value either transaction read before writing.
+
+
             assert user.level == level_for_xp(2 * amount) == 2
     finally:
         _delete_user(engine, user_id)
@@ -119,8 +119,8 @@ def test_many_concurrent_awards_are_not_lost(engine):
             assert user.xp == workers * amount == 200
             assert user.level == level_for_xp(workers * amount) == 3
 
-            # The running total must always equal the ledger it is derived
-            # from; a short total is exactly the overwritten-award bug.
+
+
             amounts = session.query(XpTransaction).filter_by(user_id=user_id)
             assert sum(row.amount for row in amounts) == user.xp
     finally:
@@ -143,7 +143,7 @@ def test_same_source_awarded_concurrently_is_only_paid_once(engine):
             session.commit()
             with lock:
                 outcomes.append(awarded is not None)
-        except Exception as error:  # noqa: BLE001
+        except Exception as error:
             session.rollback()
             with lock:
                 outcomes.append(error)
@@ -165,7 +165,7 @@ def test_same_source_awarded_concurrently_is_only_paid_once(engine):
 
             assert _ledger_rows(session, user_id) == 1
             assert user.xp == 50
-            # Exactly one worker paid; the other was told it was already done.
+
             assert sorted(outcomes) == [False, True]
     finally:
         _delete_user(engine, user_id)

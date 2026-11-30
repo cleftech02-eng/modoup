@@ -9,16 +9,16 @@ from database import Base
 import model
 
 target_metadata = Base.metadata
-# Alembic configuration
+
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Load database settings
+
 settings = get_settings()
 
-# Import models so SQLAlchemy registers their tables
+
 target_metadata = Base.metadata
 
 

@@ -20,10 +20,10 @@ logger = logging.getLogger(__name__)
 
 def register_user(db: Session, user_data: UserCreate) -> User:
 
-    # 1. Normalize the email
+
     email = str(user_data.email).strip().lower()
 
-    # 2. Check whether the email already exists
+
     existing_user = db.query(User).filter(
         User.email == email
     ).first()
@@ -31,10 +31,10 @@ def register_user(db: Session, user_data: UserCreate) -> User:
     if existing_user:
         raise ValueError("Email already registered")
 
-    # 3. Hash the password
+
     hashed_password = hash_password(user_data.password)
 
-    # 4. Create the user
+
     new_user = User(
         full_name=user_data.full_name,
         email=email,
@@ -45,18 +45,18 @@ def register_user(db: Session, user_data: UserCreate) -> User:
         level=1
     )
 
-    # 5. Generate verification token
+
     raw_token = generate_verification_token()
     token_hash = hash_verification_token(raw_token)
 
     try:
-        # 6. Add the user to the database
+
         db.add(new_user)
 
-        # Generate the user's database ID
+
         db.flush()
 
-        # 7. Create verification record
+
         verification = EmailVerification(
             user_id=new_user.id,
             token_hash=token_hash,
@@ -66,7 +66,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
 
         db.add(verification)
 
-        # 8. Record signup activity
+
         activity = Activity(
             user_id=new_user.id,
             type="signup",
@@ -75,7 +75,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
 
         db.add(activity)
 
-        # 9. Commit all database records together
+
         db.commit()
         db.refresh(new_user)
 
@@ -83,7 +83,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
         db.rollback()
         raise ValueError("Email already registered")
 
-    # 10. Create the verification email
+
     verification_link = create_verification_link(raw_token)
 
     email_message = build_verification_email(
@@ -91,7 +91,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
         verification_link=verification_link
     )
 
-    # 11. Attempt to send the verification email
+
     try:
         send_verification_email(email_message)
 
@@ -106,7 +106,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
 
 def authenticate_google_user(db: Session, google_token: str):
 
-    # 1. Verify the Google ID token
+
     google_user = verify_google_token(google_token)
 
     if google_user is None:
@@ -116,7 +116,7 @@ def authenticate_google_user(db: Session, google_token: str):
     email = google_user["email"]
     full_name = google_user["full_name"]
 
-    # 2. Check whether this Google account already exists
+
     user = db.query(User).filter(
         User.google_id == google_id
     ).first()
@@ -124,7 +124,7 @@ def authenticate_google_user(db: Session, google_token: str):
     if user:
         return user, create_access_token(user.id)
 
-    # 3. Check whether this email belongs to an existing account
+
     existing_user = db.query(User).filter(
         User.email == email
     ).first()
@@ -135,7 +135,7 @@ def authenticate_google_user(db: Session, google_token: str):
             "Please log in using your original method."
         )
 
-    # 4. Create a new Google user
+
     new_user = User(
         full_name=full_name,
         email=email,
@@ -151,7 +151,7 @@ def authenticate_google_user(db: Session, google_token: str):
         db.add(new_user)
         db.flush()
 
-        # 5. Record signup activity
+
         activity = Activity(
             user_id=new_user.id,
             type="signup",
@@ -167,7 +167,7 @@ def authenticate_google_user(db: Session, google_token: str):
         db.rollback()
         raise ValueError("Could not create Google account. Please try again.")
 
-    # 6. Generate MODO UP JWT
+
     access_token = create_access_token(new_user.id)
 
     return new_user, access_token

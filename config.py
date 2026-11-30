@@ -6,49 +6,50 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parent / ".env"
 
+VITE_DEV_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
+
 
 class Settings(BaseSettings):
-    # Database
     DATABASE_URL: str
 
-    # JWT Authentication
     SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24
 
-    # Application
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    # Public base URL of this API. Used to build links inside emails, so it
-    # must point at the deployed origin in production.
     BASE_URL: str = "http://127.0.0.1:8000"
 
-    # Frontend origins allowed to call the API, comma separated.
-    CORS_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000"
+    CORS_ORIGINS: str = (
+        "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173"
+    )
 
-    # Isolated database used by the pytest suite. Never the application database.
     TEST_DATABASE_URL: str = ""
 
-    # Email Verification
     MAIL_SERVER: str = "smtp.gmail.com"
     MAIL_PORT: int = 587
     MAIL_USERNAME: str = ""
     MAIL_PASSWORD: str = ""
     MAIL_FROM: str = ""
 
-    # Google OAuth2
     GOOGLE_CLIENT_ID: str
     GOOGLE_CLIENT_SECRET: str
 
     @property
     def cors_origins(self) -> list[str]:
-        """CORS_ORIGINS split into a list of usable origins."""
-        return [
+        """Configured origins plus the local Vite dev origins, deduplicated."""
+        origins = [
             origin.strip().rstrip("/")
             for origin in self.CORS_ORIGINS.split(",")
             if origin.strip()
         ]
+
+        for origin in VITE_DEV_ORIGINS:
+            if origin not in origins:
+                origins.append(origin)
+
+        return origins
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

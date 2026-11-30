@@ -37,10 +37,10 @@ def test_repeated_failures_trigger_a_lockout(client, make_user):
     for _ in range(MAX_ATTEMPTS - 1):
         assert _login(client, "brute@example.com", "wrong").status_code == 401
 
-    # The attempt that reaches MAX_ATTEMPTS locks the identifier out.
+
     assert _login(client, "brute@example.com", "wrong").status_code == 429
 
-    # The lockout holds even when the correct password is supplied.
+
     assert _login(client, "brute@example.com", PASSWORD).status_code == 429
 
 
@@ -52,6 +52,6 @@ def test_successful_login_resets_the_failure_counter(client, make_user):
 
     assert _login(client, "reset@example.com", PASSWORD).status_code == 200
 
-    # The counter was cleared, so a fresh run of failures is 401 again.
+
     for _ in range(MAX_ATTEMPTS - 1):
         assert _login(client, "reset@example.com", "wrong").status_code == 401

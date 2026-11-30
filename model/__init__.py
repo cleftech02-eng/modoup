@@ -9,6 +9,30 @@ from .auth_attempt import AuthAttempt
 from .email_verification import EmailVerification
 from .password_reset import PasswordReset
 from .revoked_token import RevokedToken
+from .learning import (
+    CONTENT_STATUSES,
+    CONTENT_TYPES,
+    ContentProgress,
+    LearningTrack,
+    LessonContent,
+    TrackModule,
+)
+from .quiz import (
+    QUESTION_TYPES,
+    QUIZ_TYPES,
+    Quiz,
+    QuizAttempt,
+    QuizAttemptAnswer,
+    QuizOption,
+    QuizQuestion,
+)
+from .exercise import SUBMISSION_STATUSES, Exercise, ExerciseSubmission
+from .project import PROJECT_SUBMISSION_STATUSES, Project, ProjectSubmission
+from .achievement import (
+    BADGE_CATEGORIES,
+    AchievementBadge,
+    UserBadge,
+)
 
 __all__ = [
     "User",
@@ -22,4 +46,26 @@ __all__ = [
     "EmailVerification",
     "PasswordReset",
     "RevokedToken",
+    "LearningTrack",
+    "TrackModule",
+    "LessonContent",
+    "ContentProgress",
+    "CONTENT_TYPES",
+    "CONTENT_STATUSES",
+    "Quiz",
+    "QuizQuestion",
+    "QuizOption",
+    "QuizAttempt",
+    "QuizAttemptAnswer",
+    "QUESTION_TYPES",
+    "Exercise",
+    "ExerciseSubmission",
+    "SUBMISSION_STATUSES",
+    "Project",
+    "ProjectSubmission",
+    "PROJECT_SUBMISSION_STATUSES",
+    "QUIZ_TYPES",
+    "AchievementBadge",
+    "UserBadge",
+    "BADGE_CATEGORIES",
 ]

@@ -23,7 +23,7 @@ class User(Base):
         CheckConstraint("hp >= 0", name="ck_users_hp_non_negative"),
         CheckConstraint("max_hp > 0", name="ck_users_max_hp_positive"),
         CheckConstraint("hp <= max_hp", name="ck_users_hp_within_max"),
-        # Serves the leaderboard ordering: hp, then level, then xp, then id.
+
         Index(
             "ix_users_leaderboard",
             text("hp DESC"),
@@ -48,14 +48,22 @@ class User(Base):
         nullable=True,
     )
 
-    # Email verification
+
     is_verified: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
         nullable=False,
     )
 
-    # Google authentication
+
+
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        nullable=False,
+    )
+
+
     google_id: Mapped[str | None] = mapped_column(
         String(255),
         unique=True,
@@ -83,15 +91,15 @@ class User(Base):
         default=1,
     )
 
-    #: Total earned XP. Written only through the xp_transactions ledger.
+
     xp: Mapped[int] = mapped_column(
         Integer,
         default=0,
         nullable=False,
     )
 
-    #: Ceiling for hp. HP is health, not progress: it starts full and is lost
-    #: through gameplay, never earned by completing lessons.
+
+
     max_hp: Mapped[int] = mapped_column(
         Integer,
         default=100,
@@ -103,7 +111,7 @@ class User(Base):
         default=datetime.utcnow,
     )
 
-    # Relationships
+
     current_realm = relationship(
         "Realm",
         back_populates="users",

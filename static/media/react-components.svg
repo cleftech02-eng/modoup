@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="title desc">
+  <title id="title">A React component tree</title>
+  <desc id="desc">App contains Header, LessonList and Footer. LessonList contains three LessonCard components.</desc>
+  <rect width="1200" height="675" fill="#f8fafc"/>
+
+  <g font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
+    <text x="64" y="76" font-size="34" font-weight="700" fill="#0f172a">A React component tree</text>
+    <text x="64" y="112" font-size="20" fill="#475569">Props flow down; each component owns one job.</text>
+
+    <g stroke="#94a3b8" stroke-width="3" fill="none">
+      <path d="M600 216 V266 H270 V306"/>
+      <path d="M600 266 H600 V306"/>
+      <path d="M600 266 H930 V306"/>
+      <path d="M600 414 V454 H440 V492"/>
+      <path d="M600 454 V492"/>
+      <path d="M600 454 H760 V492"/>
+    </g>
+
+    <rect x="470" y="136" width="260" height="80" rx="16" fill="#2563eb"/>
+    <text x="600" y="186" font-size="28" font-weight="700" fill="#ffffff" text-anchor="middle">App</text>
+
+    <rect x="150" y="306" width="240" height="76" rx="14" fill="#0ea5e9"/>
+    <text x="270" y="352" font-size="24" font-weight="600" fill="#ffffff" text-anchor="middle">Header</text>
+
+    <rect x="480" y="306" width="240" height="76" rx="14" fill="#14b8a6"/>
+    <text x="600" y="352" font-size="24" font-weight="600" fill="#ffffff" text-anchor="middle">LessonList</text>
+
+    <rect x="810" y="306" width="240" height="76" rx="14" fill="#0ea5e9"/>
+    <text x="930" y="352" font-size="24" font-weight="600" fill="#ffffff" text-anchor="middle">Footer</text>
+
+    <g fill="#ccfbf1">
+      <rect x="330" y="492" width="220" height="76" rx="14"/>
+      <rect x="490" y="492" width="220" height="76" rx="14"/>
+      <rect x="650" y="492" width="220" height="76" rx="14"/>
+    </g>
+    <g font-size="20" fill="#134e4a" text-anchor="middle" font-weight="600">
+      <text x="440" y="537">LessonCard</text>
+      <text x="600" y="537">LessonCard</text>
+      <text x="760" y="537">LessonCard</text>
+    </g>
+
+    <text x="64" y="626" font-size="19" fill="#475569">Composition: small components assembled into a page.</text>
+  </g>
+</svg>

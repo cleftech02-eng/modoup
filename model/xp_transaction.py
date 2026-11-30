@@ -57,19 +57,19 @@ class XpTransaction(Base):
         index=True,
     )
 
-    #: Signed amount, so corrections stay possible. Awards are positive.
+
     amount: Mapped[int] = mapped_column(
         Integer,
         nullable=False,
     )
 
-    #: What paid this XP: "lesson", "realm", "quest", "achievement", ...
+
     source_type: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
     )
 
-    #: Identifier within that source (lesson id, realm id, cycle number, ...).
+
     source_id: Mapped[int] = mapped_column(
         Integer,
         nullable=False,

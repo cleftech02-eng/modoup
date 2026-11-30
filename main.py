@@ -1,22 +1,38 @@
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from config import get_settings
-from routers import auth, realm, lesson, profile, activity, leaderboard
+from routers import (
+    achievement,
+    activity,
+    admin,
+    auth,
+    exam,
+    leaderboard,
+    learning_track,
+    lesson,
+    profile,
+    project,
+    realm,
+)
 
 settings = get_settings()
 
-app = FastAPI()
+app = FastAPI(
+    title="Modo Up API",
+    description="API for Modo Up, a gamified learning platform.",
+)
 
-# Allowed origins come from settings so the deployed frontend can be added
-# without editing code.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 app.include_router(auth.router)
@@ -25,6 +41,16 @@ app.include_router(lesson.router)
 app.include_router(profile.router)
 app.include_router(activity.router)
 app.include_router(leaderboard.router)
+app.include_router(learning_track.router)
+app.include_router(project.router)
+app.include_router(exam.track_router)
+app.include_router(exam.router)
+app.include_router(achievement.router)
+app.include_router(admin.router)
+
+MEDIA_DIR = Path(__file__).resolve().parent / "static" / "media"
+MEDIA_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
 
 
 @app.get("/")

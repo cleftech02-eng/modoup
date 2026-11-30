@@ -1,19 +1,51 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from auth.dependencies import get_current_user
 from database import get_db
-from model import Activity, Lesson, LessonCompletion, User
+from model import Activity, Lesson, LessonCompletion, LessonContent, Realm, User
+from schemes.exercise import ExerciseSubmissionIn, ExerciseSubmissionOut
+from schemes.learning import (
+    ContentProgressIn,
+    ContentProgressOut,
+    LessonDetailOut,
+    LessonProgressOut,
+)
 from schemes.lesson import CompleteOut, LessonOut
-from services.progress_service import (
-    LESSON_XP_DEFAULT,
-    award_xp,
-    get_progress,
-    refresh_player_stats,
+from schemes.quiz import QuizOut, QuizResultOut, QuizSubmitIn
+from services import (
+    badge_service,
+    exercise_service,
+    learning_service,
+    quiz_service,
+)
+from services.progress_service import award_xp, get_progress, refresh_player_stats
+from services.realm_service import (
+    COMPLETED,
+    LOCKED,
+    completed_lesson_ids,
+    compute_node_states,
+    ordered_lessons,
+    realm_lock_reason,
 )
 
 router = APIRouter(prefix="/lessons", tags=["Lessons"])
+
+
+def _node_states(db: Session, user_id: int, realm: Realm | None):
+    """Every lesson in the realm, paired with its backend-decided state."""
+    if realm is None:
+        return []
+
+    completed_ids = completed_lesson_ids(db, user_id)
+    unlocked = realm_lock_reason(db, realm, completed_ids) is None
+
+    return compute_node_states(
+        ordered_lessons(db, realm.id),
+        completed_ids,
+        realm_unlocked=unlocked,
+    )
 
 
 @router.get("", response_model=list[LessonOut])
@@ -24,27 +56,23 @@ def list_lessons(
     if current_user.current_realm_id is None:
         raise HTTPException(status_code=400, detail="Choose a realm first")
 
-    lessons = (
-        db.query(Lesson)
-        .filter(Lesson.realm_id == current_user.current_realm_id)
-        .order_by(Lesson.order_index)
-        .all()
-    )
-    done_ids = {
-        c.lesson_id
-        for c in db.query(LessonCompletion).filter(
-            LessonCompletion.user_id == current_user.id
-        )
-    }
+    realm = db.get(Realm, current_user.current_realm_id)
+
+    if realm is None:
+        raise HTTPException(status_code=404, detail="Realm not found")
+
     return [
         LessonOut(
-            id=l.id,
-            title=l.title,
-            content=l.content,
-            order_index=l.order_index,
-            completed=l.id in done_ids,
+            id=lesson.id,
+            title=lesson.title,
+
+            content=lesson.content if state != LOCKED else "",
+            order_index=lesson.order_index,
+            completed=state == COMPLETED,
+            state=state,
+            locked=state == LOCKED,
         )
-        for l in lessons
+        for lesson, state in _node_states(db, current_user.id, realm)
     ]
 
 
@@ -54,8 +82,9 @@ def complete_lesson(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
-    if not lesson:
+    lesson = db.get(Lesson, lesson_id)
+
+    if lesson is None:
         raise HTTPException(status_code=404, detail="Lesson not found")
 
     already = (
@@ -69,21 +98,57 @@ def complete_lesson(
     if already:
         raise HTTPException(status_code=400, detail="Lesson already completed")
 
+
+    state = next(
+        (
+            node_state
+            for node, node_state in _node_states(
+                db,
+                current_user.id,
+                db.get(Realm, lesson.realm_id),
+            )
+            if node.id == lesson.id
+        ),
+        LOCKED,
+    )
+    if state == LOCKED:
+        raise HTTPException(status_code=403, detail="Lesson is locked")
+
+
+
+
+
+    requirements = learning_service.lesson_requirements(
+        db, current_user.id, lesson
+    )
+
+    if not requirements["can_complete"]:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "message": "Lesson requirements not met",
+                "missing": requirements["missing"],
+            },
+        )
+
     db.add(LessonCompletion(user_id=current_user.id, lesson_id=lesson_id))
     db.add(Activity(
         user_id=current_user.id,
         type="lesson_completed",
         message=f"{current_user.full_name} completed '{lesson.title}'",
     ))
-    # Award through the ledger so a repeated request cannot double-pay.
-    award_xp(
-        db,
-        user_id=current_user.id,
-        amount=LESSON_XP_DEFAULT,
-        source_type="lesson",
-        source_id=lesson.id,
-    )
+
+
+    if lesson.xp_reward > 0:
+        award_xp(
+            db,
+            user_id=current_user.id,
+            amount=lesson.xp_reward,
+            source_type="lesson",
+            source_id=lesson.id,
+        )
     refresh_player_stats(db, current_user.id)
+    badge_service.evaluate_and_award(db, current_user)
 
     try:
         db.commit()
@@ -93,3 +158,163 @@ def complete_lesson(
 
     progress = get_progress(db, current_user.id)
     return CompleteOut(message="Lesson completed!", **progress)
+
+
+@router.get("/{lesson_id}", response_model=LessonDetailOut)
+def lesson_detail(
+    lesson_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """The lesson with its ordered, typed learning activities."""
+    lesson, state = learning_service.lesson_access(db, current_user, lesson_id)
+    requirements = learning_service.lesson_requirements(
+        db, current_user.id, lesson
+    )
+
+    module = lesson.module
+
+    return LessonDetailOut(
+        id=lesson.id,
+        title=lesson.title,
+        description=lesson.description,
+        content=lesson.content,
+        order_index=lesson.order_index,
+        xp_reward=lesson.xp_reward,
+        estimated_minutes=lesson.estimated_minutes,
+        state=state,
+        locked=False,
+        completed=state == COMPLETED,
+        is_required=lesson.is_required,
+        module=(
+            {
+                "id": module.id,
+                "title": module.title,
+                "order_index": module.order_index,
+            }
+            if module is not None
+            else None
+        ),
+        activities=learning_service.serialize_activities(db, lesson),
+        requirements=requirements,
+    )
+
+
+@router.get("/{lesson_id}/quiz", response_model=QuizOut)
+def lesson_quiz(
+    lesson_id: int,
+    quiz_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Quiz questions and options. Correct answers are never included."""
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+    quiz = quiz_service.quiz_for_lesson(db, lesson.id, quiz_id)
+
+    return quiz_service.serialize_quiz(quiz)
+
+
+@router.post("/{lesson_id}/quiz/submit", response_model=QuizResultOut)
+def submit_quiz(
+    lesson_id: int,
+    data: QuizSubmitIn,
+    quiz_id: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Grade a quiz attempt on the server and record it for this student."""
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+    quiz = quiz_service.quiz_for_lesson(db, lesson.id, quiz_id)
+    result = quiz_service.grade_quiz(db, current_user, quiz, data.answers)
+
+    db.commit()
+
+    return result
+
+
+@router.get("/{lesson_id}/progress", response_model=LessonProgressOut)
+def lesson_progress(
+    lesson_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """This student's progress through the lesson."""
+    lesson, state = learning_service.lesson_access(db, current_user, lesson_id)
+
+    return learning_service.lesson_progress(db, current_user, lesson, state)
+
+
+@router.post(
+    "/{lesson_id}/activities/{content_id}/progress",
+    response_model=ContentProgressOut,
+)
+def record_activity_progress(
+    lesson_id: int,
+    content_id: int,
+    data: ContentProgressIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mark one activity watched/read/completed and store watch progress."""
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+
+    content = (
+        db.query(LessonContent)
+        .filter(
+            LessonContent.id == content_id,
+            LessonContent.lesson_id == lesson.id,
+            LessonContent.is_published.is_(True),
+        )
+        .first()
+    )
+
+    if content is None:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    row = learning_service.record_content_progress(
+        db,
+        current_user,
+        content,
+        status=data.status,
+        progress_seconds=data.progress_seconds,
+    )
+
+    db.commit()
+    db.refresh(row)
+
+    return row
+
+
+@router.post(
+    "/{lesson_id}/exercises/{exercise_id}/submit",
+    response_model=ExerciseSubmissionOut,
+)
+def submit_exercise(
+    lesson_id: int,
+    exercise_id: int,
+    data: ExerciseSubmissionIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Store practical work for an exercise. Submitted code is never executed."""
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+    exercise = exercise_service.exercise_for_lesson(
+        db, lesson.id, exercise_id
+    )
+
+    submission, xp_awarded = exercise_service.submit_exercise(
+        db,
+        current_user,
+        exercise,
+        content=data.content,
+        repository_url=data.repository_url,
+        language=data.language,
+    )
+
+    db.commit()
+    db.refresh(submission)
+
+    out = ExerciseSubmissionOut.model_validate(submission)
+    out.xp_awarded = xp_awarded
+
+    return out

@@ -16,15 +16,15 @@ REALMS = [
 def seed():
     db = SessionLocal()
     try:
-        for r in REALMS:
+        for position, r in enumerate(REALMS, start=1):
             exists = db.query(Realm).filter(Realm.slug == r["slug"]).first()
             if exists:
                 continue
-            realm = Realm(**r)
+            realm = Realm(**r, order_index=position)
             db.add(realm)
-            db.flush()  # gives realm.id without committing yet
+            db.flush()
 
-            # Placeholder lessons: replace the content with real material later
+
             for i in range(1, 4):
                 db.add(Lesson(
                     title=f"{r['name']} Lesson {i}",

@@ -12,7 +12,7 @@ from alembic import op
 import sqlalchemy as sa
 
 
-# Revision identifiers
+
 revision: str = 'ee49962129b2'
 down_revision: Union[str, None] = 'f03afeaa1200'
 branch_labels: Union[str, Sequence[str], None] = None
@@ -51,8 +51,8 @@ def upgrade() -> None:
         unique=False
     )
 
-    # Add verification column.
-    # Existing users will receive True.
+
+
     op.add_column(
         'users',
         sa.Column(
@@ -69,13 +69,13 @@ def upgrade() -> None:
         server_default=None
     )
 
-    # Add Google authentication ID.
+
     op.add_column(
         'users',
         sa.Column('google_id', sa.String(length=255), nullable=True)
     )
 
-    # Existing accounts are local accounts.
+
     op.add_column(
         'users',
         sa.Column(
@@ -92,7 +92,7 @@ def upgrade() -> None:
         server_default=None
     )
 
-    # Allow Google users to have no password.
+
     op.alter_column(
         'users',
         'password_hash',
@@ -100,7 +100,7 @@ def upgrade() -> None:
         nullable=True
     )
 
-    # Give the Google ID constraint an explicit name.
+
     op.create_unique_constraint(
         'uq_users_google_id',
         'users',

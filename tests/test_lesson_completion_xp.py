@@ -8,6 +8,7 @@ def _seed_lesson(db_session, order_index=1):
         name=f"Realm {order_index}",
         slug=f"realm-{order_index}",
         description="test realm",
+        order_index=order_index,
     )
     db_session.add(realm)
     db_session.flush()
@@ -42,7 +43,7 @@ def test_completing_a_lesson_awards_xp_once(
     assert user.xp == 10
     assert user.level == 1
 
-    # HP is health now and is untouched by learning.
+
     assert user.hp == user.max_hp
     assert response.json()["hp"] == user.max_hp
 
@@ -50,7 +51,7 @@ def test_completing_a_lesson_awards_xp_once(
         db_session.query(XpTransaction).filter_by(user_id=user.id).count() == 1
     )
 
-    # A replay is rejected and pays nothing.
+
     replay = client.post(
         f"/lessons/{lesson.id}/complete",
         headers=auth_headers(user),
