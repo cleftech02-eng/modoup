@@ -7,7 +7,7 @@ from model import User, EmailVerification
 from auth.password import verify_password
 from auth.jwt import create_access_token
 from auth.dependencies import get_current_user
-from services.email_service import hash_verification_token
+from services.email_service import build_verification_email, hash_verification_token
 from schemes.user import Token, UserCreate, UserOut
 from services import auth
 from pydantic import BaseModel
@@ -32,6 +32,15 @@ from services.security_service import (
     reset_attempts,
 )
 from config import get_settings
+
+from services.email_service import (
+    hash_verification_token,
+    generate_verification_token,
+    get_verification_expiry,
+    create_verification_link,
+    build_verification_email,
+    send_verification_email,
+)
 settings = get_settings()
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -230,6 +239,67 @@ def forgot_password(
 
     return {
         "message": "If an account exists with that email, a password reset link will be sent."
+    }
+
+@router.post("/resend-verification")
+def resend_verification(
+    email: str,
+    db: Session = Depends(get_db)
+):
+    normalized_email = email.strip().lower()
+
+    user = db.query(User).filter(
+        User.email == normalized_email
+    ).first()
+
+    if not user or user.is_verified:
+        return {
+            "message": "If the account exists, a verification email will be sent."
+        }
+
+    verification = db.query(EmailVerification).filter(
+        EmailVerification.user_id == user.id
+    ).first()
+
+    if not verification:
+        raise HTTPException(
+            status_code=404,
+            detail="Verification record not found."
+        )
+
+    raw_token = generate_verification_token()
+
+    verification.token_hash = hash_verification_token(raw_token)
+    verification.expires_at = get_verification_expiry()
+    verification.used_at = None
+    verification.resend_count += 1
+
+    db.commit()
+
+    verification_link = create_verification_link(raw_token)
+
+    email_message = build_verification_email(
+        email=user.email,
+        verification_link=verification_link,
+        full_name=user.full_name
+    )
+
+    try:
+        send_verification_email(email_message)
+
+    except Exception:
+        logger.exception(
+            "Verification resend failed for %s",
+            normalized_email
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail="Unable to send verification email. Please try again later."
+        )
+
+    return {
+        "message": "Verification email sent successfully."
     }
 
 @router.post("/reset-password", status_code=status.HTTP_200_OK)

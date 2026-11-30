@@ -5,8 +5,8 @@ from model import User, Activity, EmailVerification
 from auth.password import hash_password
 from schemes.user import UserCreate
 from services.email_service import (
-    generate_verification_token,
     hash_verification_token,
+    generate_verification_token,
     get_verification_expiry,
     create_verification_link,
     build_verification_email,
@@ -88,9 +88,9 @@ def register_user(db: Session, user_data: UserCreate) -> User:
 
     email_message = build_verification_email(
         email=email,
-        verification_link=verification_link
+        verification_link=verification_link,
+        full_name=new_user.full_name
     )
-
 
     try:
         send_verification_email(email_message)
@@ -102,7 +102,6 @@ def register_user(db: Session, user_data: UserCreate) -> User:
         )
 
     return new_user
-
 
 def authenticate_google_user(db: Session, google_token: str):
 
