@@ -1,4 +1,3 @@
-
 import secrets
 import hashlib
 import smtplib
@@ -11,10 +10,6 @@ from config import get_settings
 
 settings = get_settings()
 
-
-# =========================================================
-# TOKEN GENERATION AND HASHING
-# =========================================================
 
 def generate_verification_token() -> str:
     return secrets.token_urlsafe(32)
@@ -40,23 +35,18 @@ def get_password_reset_expiry() -> datetime:
     return datetime.now(timezone.utc) + timedelta(hours=1)
 
 
-# =========================================================
-# LINK GENERATION
-# =========================================================
-
-def _base_url() -> str:
-    return settings.BASE_URL.rstrip("/")
+def _frontend_url() -> str:
+    return settings.FRONTEND_URL.rstrip("/")
 
 
 def create_verification_link(token: str) -> str:
     query = urlencode({"token": token})
-    return f"{_base_url()}/auth/verify-email?{query}"
+    return f"{_frontend_url()}/verify-email?{query}"
 
 
 def create_password_reset_link(token: str) -> str:
     query = urlencode({"token": token})
-    return f"{_base_url()}/auth/reset-password?{query}"
-
+    return f"{_frontend_url()}/reset-password?{query}"
 
 
 def build_verification_email(
@@ -76,15 +66,13 @@ Hello {full_name},
 
 Welcome to MODO UP!
 
-You're one step away from starting your learning journey.
-
 Please verify your email by clicking the link below:
 
 {verification_link}
 
 This link expires in 5 hours.
 
-If you did not create a MODO UP account, you can ignore this email.
+If you did not create a MODO UP account, ignore this email.
 
 MODO UP Team
 """
@@ -115,7 +103,7 @@ Use the link below to reset it:
 
 This link expires in 1 hour.
 
-If you did not request a password reset, you can ignore this email.
+If you did not request a password reset, ignore this email.
 
 MODO UP Team
 """
@@ -124,14 +112,11 @@ MODO UP Team
     return message
 
 
-# =========================================================
-# EMAIL DELIVERY
-# =========================================================
-
 def _send_email(message: EmailMessage) -> None:
     with smtplib.SMTP(
         settings.MAIL_SERVER,
-        settings.MAIL_PORT
+        settings.MAIL_PORT,
+        timeout=30
     ) as server:
 
         server.starttls()

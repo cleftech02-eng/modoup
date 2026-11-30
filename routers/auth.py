@@ -41,6 +41,11 @@ from services.email_service import (
     build_verification_email,
     send_verification_email,
 )
+
+import logging
+
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO)
 settings = get_settings()
 
 router = APIRouter(prefix="/auth", tags=["Auth"])

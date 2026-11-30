@@ -1,12 +1,12 @@
 from google.oauth2 import id_token
 from google.auth.transport import requests
 from config import get_settings
-settings = get_settings()
-def verify_google_token(token: str):
-    """
-    Verify a Google ID token and return the user's information.
-    """
 
+settings = get_settings()
+
+
+def verify_google_token(token: str):
+    
     try:
         id_info = id_token.verify_oauth2_token(
             token,
@@ -14,17 +14,14 @@ def verify_google_token(token: str):
             settings.GOOGLE_CLIENT_ID
         )
 
-
-        if id_info.get("iss") not in [
+        if id_info.get("iss") not in (
             "accounts.google.com",
             "https://accounts.google.com"
-        ]:
+        ):
             return None
-
 
         if id_info.get("email_verified") is not True:
             return None
-
 
         if not id_info.get("sub") or not id_info.get("email"):
             return None

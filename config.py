@@ -19,20 +19,20 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     DEBUG: bool = False
 
-    BASE_URL: str = "http://127.0.0.1:8000"
+    BASE_URL: str = "https://modoup-1.onrender.com"
 
     CORS_ORIGINS: str = (
         "http://localhost:3000,http://localhost:5173,http://127.0.0.1:5173"
     )
 
     TEST_DATABASE_URL: str = ""
-
+    FRONTEND_URL: str = "http://localhost:5173"
     MAIL_SERVER: str = "smtp.gmail.com"
     MAIL_PORT: int = 587
     MAIL_USERNAME: str = ""
     MAIL_PASSWORD: str = ""
     MAIL_FROM: str = ""
-
+    VITE_API_BASE_URL: str = "https://modoup-1.onrender.com"
     GOOGLE_CLIENT_ID: str
     GOOGLE_CLIENT_SECRET: str
 

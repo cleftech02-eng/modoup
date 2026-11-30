@@ -1,15 +1,7 @@
-"""Exercise lookup and submission handling.
-
-Submissions are stored as data. Nothing is executed, so no student code can
-reach the application server.
-"""
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
 from model import Activity, Exercise, ExerciseSubmission, User
 from services.progress_service import award_xp
-
 
 def exercise_for_lesson(db: Session, lesson_id: int, exercise_id: int) -> Exercise:
     exercise = db.get(Exercise, exercise_id)
@@ -82,3 +74,4 @@ def submit_exercise(
 
     db.flush()
     return submission, xp_awarded
+
