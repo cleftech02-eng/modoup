@@ -1,10 +1,7 @@
-
 from pathlib import Path
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
 from config import get_settings
 from routers import (
     achievement,
@@ -19,22 +16,33 @@ from routers import (
     project,
     realm,
 )
-
 settings = get_settings()
-
 app = FastAPI(
     title="Modo Up API",
     description="API for Modo Up, a gamified learning platform.",
 )
 
+allowed_origins = [
+    "https://modoup-frontend.vercel.app",
+    "http://localhost:5176",
+    "http://127.0.0.1:5176",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+
+allowed_origins = list(dict.fromkeys([
+    *allowed_origins,
+    *settings.cors_origins,
+]))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
-
 app.include_router(auth.router)
 app.include_router(realm.router)
 app.include_router(lesson.router)
@@ -47,12 +55,9 @@ app.include_router(exam.track_router)
 app.include_router(exam.router)
 app.include_router(achievement.router)
 app.include_router(admin.router)
-
 MEDIA_DIR = Path(__file__).resolve().parent / "static" / "media"
 MEDIA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/media", StaticFiles(directory=MEDIA_DIR), name="media")
-
-
 @app.get("/")
 def root():
     return {"message": "Welcome to Modo Up API"}
