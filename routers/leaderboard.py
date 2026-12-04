@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
-
 from auth.dependencies import get_current_user
 from database import get_db
 from model import User
@@ -23,6 +22,7 @@ def _entry(user: User, rank: int) -> LeaderboardEntry:
         hp=user.hp,
         max_hp=user.max_hp,
         xp=user.xp,
+        avatar=user.avatar,
     )
 
 

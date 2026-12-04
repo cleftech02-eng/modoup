@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Realms · MODO UP</title>
+    <meta name="description" content="Explore MODO UP realms and follow each lesson path." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <section class="realm-banner" data-realm-banner aria-live="polite">
+            <div>
+              <h1 class="realm-banner__title">Loading your realm...</h1>
+            </div>
+          </section>
+
+          <div class="roadmap-layout">
+            <section class="card" aria-labelledby="roadmap-heading">
+              <div class="card__head">
+                <div>
+                  <h2 id="roadmap-heading" data-roadmap-title>Learning Roadmap</h2>
+                  <p class="muted small">Follow the path. Complete each lesson to unlock the next.</p>
+                </div>
+                <div style="text-align: right">
+                  <p class="muted small">Your Progress</p>
+                  <p style="font-family: var(--font-display); font-weight: 800; font-size: 1.6rem" data-progress-value>-</p>
+                </div>
+              </div>
+
+              <div class="roadmap roadmap--duo" id="roadmap">
+                <div class="roadmap__grid" data-roadmap aria-live="polite"></div>
+              </div>
+            </section>
+
+            <aside class="side-stack">
+              <section class="card card--lavender" aria-labelledby="milestones-heading">
+                <div class="card__head">
+                  <h2 id="milestones-heading"><span data-icon="trophy" style="vertical-align: -3px"></span> Realm Milestones</h2>
+                </div>
+                <p class="muted small">Reach these milestones to show your progress in this realm.</p>
+                <div class="milestones" data-milestones></div>
+              </section>
+
+              <section class="cta-card" data-journey></section>
+            </aside>
+          </div>
+
+          <section id="realm-picker" aria-labelledby="picker-heading">
+            <div class="card__head">
+              <div>
+                <h2 id="picker-heading">All realms</h2>
+                <p class="muted small">Switch realm at any time. Progress in every realm is kept.</p>
+              </div>
+            </div>
+            <div class="lesson-grid" data-realm-picker aria-live="polite"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/realms.js?v=4"></script>
+  </body>
+</html>

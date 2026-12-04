@@ -1,8 +1,5 @@
 from pydantic import BaseModel
-
-class LeaderboardEntry(BaseModel):
-    """One row of the ranking."""
-
+class LeaderboardEntry(BaseModel): 
     rank: int
     user_id: int
     full_name: str
@@ -10,18 +7,13 @@ class LeaderboardEntry(BaseModel):
     hp: int
     max_hp: int
     xp: int
-
-
+    avatar: str | None = None
 class LeaderboardPage(BaseModel):
     entries: list[LeaderboardEntry]
     total_players: int
     limit: int
     offset: int
-
-
 class MyRank(BaseModel):
-    """The current player's position, same ordering as the page."""
-
     rank: int
     total_players: int
     user_id: int

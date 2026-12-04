@@ -1,15 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
-
 from sqlalchemy.orm import Session
-
 from model.auth_attempt import AuthAttempt
-
-
 MAX_ATTEMPTS = 5
 LOCKOUT_HOURS = 12
-
-
 def hash_identifier(value: str) -> str:
     return hashlib.sha256(
         value.strip().lower().encode("utf-8")

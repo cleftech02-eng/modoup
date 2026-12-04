@@ -1,0 +1,576 @@
+/* ==========================================================================
+   MODO UP - authentication pages
+   Register, login, forgot/reset password and email verification share the
+   split layout in the design references: dark storytelling panel on the left,
+   glass card on the right.
+   ========================================================================== */
+
+.auth-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.06fr 0.94fr;
+  background: radial-gradient(
+      90% 70% at 12% 8%,
+      rgba(20, 85, 255, 0.35) 0%,
+      transparent 58%
+    ),
+    radial-gradient(
+      70% 60% at 78% 92%,
+      rgba(166, 43, 255, 0.3) 0%,
+      transparent 60%
+    ),
+    var(--navy);
+  color: var(--white);
+  overflow-x: hidden;
+}
+
+/* --------------------------------------------------------- left spectacle */
+
+.auth-story {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  padding: clamp(1.6rem, 4vw, 3.2rem);
+  justify-content: center;
+  overflow: hidden;
+}
+
+.auth-story::after {
+  content: "";
+  position: absolute;
+  width: 620px;
+  height: 620px;
+  right: -220px;
+  bottom: -260px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(8, 124, 255, 0.35),
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  color: var(--white);
+  position: relative;
+  z-index: 1;
+}
+
+.auth-brand:hover {
+  text-decoration: none;
+}
+
+.auth-brand__mark {
+  width: 44px;
+  height: auto;
+}
+
+.auth-story__title {
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  position: relative;
+  z-index: 1;
+}
+
+.auth-story__title span {
+  color: #8f7bff;
+}
+
+.auth-story__text {
+  max-width: 26rem;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: clamp(0.92rem, 1.1vw, 1.02rem);
+  position: relative;
+  z-index: 1;
+}
+
+/* Floating product mark with orbiting capability tiles. */
+.auth-orbit {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(210px, 30vw, 320px);
+  margin-top: 0.5rem;
+}
+
+.auth-orbit__glow {
+  position: absolute;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(20, 85, 255, 0.55),
+    rgba(20, 85, 255, 0) 68%
+  );
+  filter: blur(8px);
+}
+
+.auth-orbit__rings {
+  position: absolute;
+  width: min(100%, 420px);
+  color: rgba(150, 190, 255, 0.45);
+}
+
+.auth-orbit__mark {
+  position: relative;
+  width: clamp(120px, 18vw, 178px);
+  filter: drop-shadow(0 20px 40px rgba(7, 30, 120, 0.65));
+  animation: float 6s ease-in-out infinite;
+}
+
+.auth-orbit__tile {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 28, 76, 0.85);
+  border: 1px solid rgba(140, 175, 255, 0.45);
+  color: #cfe0ff;
+  box-shadow: 0 14px 28px rgba(5, 16, 55, 0.5);
+  animation: float 7s ease-in-out infinite;
+}
+
+.auth-orbit__tile svg {
+  width: 21px;
+  height: 21px;
+}
+
+.auth-orbit__tile--a {
+  top: 12%;
+  left: 2%;
+  animation-delay: -1s;
+}
+.auth-orbit__tile--b {
+  top: 26%;
+  right: 0;
+  animation-delay: -2.4s;
+}
+.auth-orbit__tile--c {
+  bottom: 20%;
+  left: 10%;
+  animation-delay: -3.6s;
+}
+.auth-orbit__tile--d {
+  bottom: 10%;
+  right: 12%;
+  animation-delay: -4.8s;
+}
+
+.auth-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.8rem, 3vw, 2.2rem);
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.88);
+  position: relative;
+  z-index: 1;
+}
+
+.auth-words span::before {
+  content: "*";
+  margin-right: 0.55rem;
+  color: #6f8dff;
+}
+
+/* ---------------------------------------------------------------- card */
+
+.auth-panel {
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 3vw, 2.2rem);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 452px;
+  border-radius: var(--radius-xl);
+  padding: clamp(1.4rem, 2.6vw, 2.1rem);
+  background: rgba(9, 20, 56, 0.6);
+  border: 1px solid rgba(126, 160, 255, 0.28);
+  box-shadow: 0 30px 70px rgba(3, 10, 36, 0.55);
+  backdrop-filter: blur(16px);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.auth-card__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: var(--white);
+}
+
+.auth-card__brand .auth-brand__mark {
+  width: 38px;
+  height: auto;
+}
+
+.auth-card__title {
+  text-align: center;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--white);
+}
+
+.auth-card__sub {
+  text-align: center;
+  font-size: 0.84rem;
+  color: rgba(255, 255, 255, 0.66);
+  margin-top: -0.4rem;
+}
+
+.auth-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.62rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(196, 214, 255, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+  transition: border-color var(--speed) var(--ease),
+    box-shadow var(--speed) var(--ease);
+}
+
+.auth-field:focus-within {
+  border-color: rgba(140, 180, 255, 0.95);
+  box-shadow: 0 0 0 4px rgba(20, 85, 255, 0.22);
+}
+
+.auth-field--invalid {
+  border-color: rgba(255, 132, 124, 0.9);
+}
+
+.auth-field__icon {
+  width: 20px;
+  height: 20px;
+  color: rgba(214, 226, 255, 0.85);
+  flex: none;
+}
+
+.auth-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--white);
+  font-size: 0.92rem;
+  padding: 0.2rem 0;
+}
+
+.auth-field input::placeholder {
+  color: rgba(203, 216, 255, 0.6);
+}
+
+.auth-field input:focus {
+  outline: none;
+}
+
+.auth-field__toggle {
+  border: 0;
+  background: transparent;
+  color: rgba(214, 226, 255, 0.8);
+  cursor: pointer;
+  padding: 0.1rem;
+  display: grid;
+  place-items: center;
+}
+
+.auth-field__toggle svg {
+  width: 19px;
+  height: 19px;
+}
+
+.auth-error {
+  min-height: 1.05rem;
+  font-size: 0.76rem;
+  color: #ffb3ad;
+}
+
+.auth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.auth-row .checkbox {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.auth-row a {
+  color: #b9c9ff;
+}
+
+.auth-card .btn--brand {
+  margin-top: 0.2rem;
+  padding: 0.85rem 1rem;
+  box-shadow: 0 14px 34px rgba(20, 85, 255, 0.4);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.76rem;
+  margin: 0.15rem 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(196, 214, 255, 0.28);
+}
+
+.google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(196, 214, 255, 0.55);
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background var(--speed) var(--ease);
+}
+
+.google-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.google-button[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.google-button svg {
+  width: 19px;
+  height: 19px;
+}
+
+.auth-card__foot {
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 0.25rem;
+}
+
+.auth-card__foot a {
+  color: #b9c9ff;
+  font-weight: 600;
+}
+
+.auth-note {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.62);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.auth-status {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
+  text-align: center;
+  padding: 0.6rem 0 0.2rem;
+}
+
+.auth-status__icon {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(20, 184, 106, 0.16);
+  color: #4be39b;
+}
+
+.auth-status__icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+.auth-status--error .auth-status__icon {
+  background: rgba(232, 69, 60, 0.16);
+  color: #ff9d97;
+}
+
+.auth-status h2 {
+  color: var(--white);
+  font-size: 1.2rem;
+}
+
+.auth-status p {
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.auth-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #8fb4ff;
+  animation: spin 800ms linear infinite;
+  justify-self: center;
+}
+
+.auth-progress {
+  width: 100%;
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@media (max-width: 980px) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-story {
+    padding-bottom: 0.5rem;
+    text-align: center;
+    align-items: center;
+  }
+
+  .auth-story__text {
+    max-width: 34rem;
+  }
+
+  .auth-orbit {
+    min-height: 180px;
+  }
+
+  .auth-words {
+    justify-content: center;
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .auth-orbit,
+  .auth-words {
+    display: none;
+  }
+
+  .auth-card {
+    max-width: none;
+  }
+}
+
+/* Google renders a fixed-width iframe; never let it widen the card. */
+.auth-panel,
+.auth-card,
+.google-slot {
+  min-width: 0;
+}
+
+.google-slot {
+  width: 100%;
+  overflow: hidden;
+}
+
+.google-slot iframe {
+  max-width: 100%;
+}
+
+/* The reference hero: a 3D M standing on a lit pedestal, with the product
+   chips floating around it. The render is square, so it is masked into the
+   panel instead of sitting in a visible box. */
+.auth-orbit {
+  background: none;
+  min-height: clamp(240px, 34vw, 400px);
+}
+
+/* The project's own 3D mark (files/hero-m.png), transparent PNG, so it sits
+   directly on the panel with only a glow behind it. */
+.auth-orbit__hero {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 400px);
+  height: auto;
+  aspect-ratio: 442 / 363;
+  object-fit: contain;
+  filter: drop-shadow(0 28px 46px rgba(12, 60, 190, 0.55))
+    drop-shadow(0 0 26px rgba(80, 130, 255, 0.35));
+  animation: hero-hover 9s ease-in-out infinite;
+}
+
+.auth-orbit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 14%;
+  width: 62%;
+  height: 12%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(90, 150, 255, 0.55),
+    transparent 70%
+  );
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+@keyframes hero-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.auth-orbit__tile {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-orbit__hero { animation: none; }
+}
+
+/* The story glow is a large circle inside a clipped column; masking it keeps
+   the soft edge instead of showing the column boundary as a seam. */
+.auth-story::after {
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 72%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 38%, transparent 72%);
+}

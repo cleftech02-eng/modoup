@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Settings · MODO UP</title>
+    <meta name="description" content="Manage your MODO UP profile, progress and account security." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <div class="page-head">
+            <div>
+              <h1>Settings</h1>
+              <p class="page-head__sub">Manage your profile, track your progress and view your achievements.</p>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="profile.html">Full profile</a>
+          </div>
+
+          <div class="settings-grid">
+            <div class="side-stack">
+              <section class="profile-banner" data-profile-card aria-live="polite">
+                <p class="muted">Loading your profile...</p>
+              </section>
+
+              <section class="card" aria-labelledby="tech-skills-title">
+                <div class="card__head">
+                  <h2 id="tech-skills-title">Technology Skills</h2>
+                  <span class="chip chip--muted">Learning profile</span>
+                </div>
+                <p class="muted small">
+                  Your level in HTML, CSS, JavaScript and Python. Levels update as you complete lessons.
+                </p>
+                <div class="tech-skills" data-tech-skills aria-live="polite">
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                </div>
+              </section>
+
+              <section class="card" aria-labelledby="appearance-title">
+                <div class="card__head">
+                  <h2 id="appearance-title">Appearance</h2>
+                  <span class="chip chip--muted">Theme</span>
+                </div>
+                <p class="muted small">
+                  Choose the interface theme. Your preference is saved on this device.
+                </p>
+                <div class="settings-row">
+                  <div class="settings-row__body">
+                    <div class="settings-row__title">Colour theme</div>
+                    <div class="settings-row__text">Light or dark mode for the whole site.</div>
+                  </div>
+                  <div class="theme-toggle" role="group" aria-label="Colour theme">
+                    <button class="theme-toggle__option" type="button" data-theme-choice="light">Light</button>
+                    <button class="theme-toggle__option" type="button" data-theme-choice="dark">Dark</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card" aria-labelledby="account-title">
+                <div class="card__head">
+                  <h2 id="account-title">Account</h2>
+                </div>
+                <div data-account aria-live="polite"></div>
+              </section>
+            </div>
+
+            <div class="side-stack">
+              <section class="card card--lavender" aria-labelledby="badges-title">
+                <div class="card__head">
+                  <h2 id="badges-title">Milestone Achievements</h2>
+                  <span class="chip chip--purple" data-badge-count>0</span>
+                </div>
+                <div class="achievement-row" data-badges aria-live="polite"></div>
+              </section>
+
+              <section class="card" aria-labelledby="activity-title">
+                <div class="card__head">
+                  <h2 id="activity-title">Your Recent Activity</h2>
+                  <a class="small" href="notifications.html">View all</a>
+                </div>
+                <div class="activity-list" data-activity aria-live="polite"></div>
+              </section>
+
+              <section class="card" aria-labelledby="security-title">
+                <div class="card__head">
+                  <h2 id="security-title">Security</h2>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-row__body">
+                    <div class="settings-row__title">Password</div>
+                    <div class="settings-row__text">We email a one-time link so no password is handled in the browser.</div>
+                  </div>
+                  <button class="btn btn--ghost btn--sm" type="button" data-send-reset>Email reset link</button>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-row__body">
+                    <div class="settings-row__title">Email verification</div>
+                    <div class="settings-row__text">Verify your address to keep your account in good standing.</div>
+                  </div>
+                  <a class="btn btn--ghost btn--sm" href="verify-email.html" data-verify-link hidden>Verify email</a>
+                </div>
+
+                <div class="settings-row">
+                  <div class="settings-row__body">
+                    <div class="settings-row__title">Session</div>
+                    <div class="settings-row__text">Signing out revokes this token on the server.</div>
+                  </div>
+                  <button class="btn btn--danger btn--sm" type="button" data-sign-out>Sign out</button>
+                </div>
+              </section>
+
+              <section class="card" aria-labelledby="danger-title">
+                <div class="card__head">
+                  <h2 id="danger-title">Delete account</h2>
+                </div>
+                <div class="settings-row">
+                  <div class="settings-row__body">
+                    <div class="settings-row__title">Permanently delete this account</div>
+                    <div class="settings-row__text">
+                      Removes your profile, progress and achievements. This cannot be undone.
+                    </div>
+                  </div>
+                  <button class="btn btn--danger btn--sm" type="button" data-delete-account>
+                    Delete account
+                  </button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/settings.js?v=3"></script>
+  </body>
+</html>

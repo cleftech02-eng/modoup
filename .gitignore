@@ -1,29 +1,40 @@
-
+# Python virtual environments
 venv/
-venv
+.venv/
+env/
 
+# Environment files and secrets
 .env
 .env.*
-
+!.env.example
 
 # Python cache files
 __pycache__/
 *.py[cod]
 *$py.class
 
-# Virtual environments
-venv/
-.venv/
-env/
-
-# Environment variables and secrets
-.env
-.env.*
-
 # Test and tool caches
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# Node and frontend build output
+node_modules/
+.next/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+openapi.tmp.json
+
+# Local backups of removed code
+.backups/
 
 # IDE files
 .vscode/

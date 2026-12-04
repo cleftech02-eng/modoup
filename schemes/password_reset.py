@@ -1,11 +1,6 @@
-
 from pydantic import BaseModel, EmailStr, Field, model_validator
-
-
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
-
-
 class ResetPasswordRequest(BaseModel):
     token: str
 

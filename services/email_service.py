@@ -1,7 +1,6 @@
 import secrets
 import hashlib
 import smtplib
-
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from urllib.parse import urlencode

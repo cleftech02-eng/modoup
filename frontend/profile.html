@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Your profile · MODO UP</title>
+    <meta name="description" content="Your MODO UP identity, rank, streaks and achievements." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <div class="page-head">
+            <div>
+              <h1>Your profile</h1>
+              <p class="page-head__sub">Everything MODO UP tracks about your progress.</p>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="settings.html">Settings</a>
+          </div>
+
+          <section class="profile-banner" data-identity aria-live="polite">
+            <p class="muted">Loading your profile...</p>
+          </section>
+
+          <section class="card profile-photo" aria-labelledby="photo-title">
+            <div class="profile-photo__frame" data-photo-frame aria-hidden="true"></div>
+            <div class="profile-photo__body">
+              <h2 id="photo-title">Profile picture</h2>
+              <p class="muted small">
+                Pick a photo for your account. It shows in the top bar and next to
+                your name on the leaderboard.
+              </p>
+              <div class="profile-photo__actions">
+                <label class="btn btn--brand btn--sm">
+                  <span data-icon="image"></span> Change photo
+                  <input type="file" accept="image/*" data-photo-input hidden />
+                </label>
+                <button class="btn btn--quiet btn--sm" type="button" data-photo-remove hidden>
+                  Remove
+                </button>
+                <span class="small muted" data-photo-status></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card card--lavender" aria-labelledby="progress-title">
+            <div class="card__head">
+              <h2 id="progress-title">Progress</h2>
+              <a class="small" href="notifications.html">Recent activity</a>
+            </div>
+            <div class="stat-grid" data-stats aria-live="polite"></div>
+          </section>
+
+          <section class="card" aria-labelledby="badges-title">
+            <div class="card__head">
+              <h2 id="badges-title">Achievements</h2>
+            </div>
+            <div class="badge-wall" data-badge-wall aria-live="polite"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/profile.js"></script>
+  </body>
+</html>

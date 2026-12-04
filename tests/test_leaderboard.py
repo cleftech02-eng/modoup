@@ -125,6 +125,35 @@ def test_lowest_hp_player_ranks_last(
     assert mine["rank"] == 5
 
 
+def test_administrator_accounts_stay_off_the_public_board(
+    client, make_user, auth_headers
+):
+    learner = make_user(email="learner@example.com", full_name="Learner")
+    make_user(
+        email="clef@example.com",
+        full_name="Clef Administrator",
+        is_admin=True,
+        xp=9999,
+        level=9,
+    )
+
+    body = client.get("/leaderboard", headers=auth_headers(learner)).json()
+
+    assert [row["full_name"] for row in body["entries"]] == ["Learner"]
+    assert body["total_players"] == 1
+
+
+def test_administrator_endpoints_reject_an_ordinary_account(
+    client, make_user, auth_headers
+):
+    learner = make_user(email="no-admin@example.com")
+    make_user(email="clef-admin@example.com", is_admin=True)
+
+    response = client.get("/admin/stats", headers=auth_headers(learner))
+
+    assert response.status_code == 403
+
+
 def test_leaderboard_requires_authentication(client):
     assert client.get("/leaderboard").status_code == 401
     assert client.get("/leaderboard/me").status_code == 401

@@ -1,0 +1,339 @@
+/* ==========================================================================
+   MODO UP - dark theme
+   Activated by `html[data-theme="dark"]`. Values are tuned for contrast rather
+   than a flat black background.
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand palette: slightly brighter on dark surfaces. */
+  --navy: #0a1226;
+  --deep-blue: #0f1b3d;
+  --blue: #6ea0ff;
+  --electric: #8fc2ff;
+  --purple: #a77cff;
+  --violet: #bc95ff;
+  --lavender: #1d2747;
+
+  /* Neutrals */
+  --ink: #e8edff;
+  --ink-soft: #c2ccf5;
+  --muted: #9aa6d6;
+  --line: #26315a;
+  --page: #0b1020;
+  --surface: #121a33;
+
+  /* Status */
+  --success: #34d399;
+  --success-soft: #123326;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --danger-soft: #3a1f22;
+
+  /* Gradients */
+  --grad-brand: linear-gradient(100deg, #4f8dff 0%, #bc95ff 100%);
+  --grad-purple: linear-gradient(120deg, #8b5cf6 0%, #bc95ff 100%);
+  --grad-hero: linear-gradient(115deg, #0a1f55 0%, #1455ff 46%, #7a2bf5 100%);
+  --grad-lavender: linear-gradient(160deg, #151d3a 0%, #1a2345 100%);
+  --grad-sidebar: radial-gradient(
+      120% 60% at 10% 0%,
+      rgba(79, 141, 255, 0.32) 0%,
+      transparent 60%
+    ),
+    linear-gradient(180deg, #07102a 0%, #050a1c 55%, #0a1638 100%);
+
+  /* Depth */
+  --shadow-card: 0 18px 42px rgba(0, 0, 0, 0.38);
+  --shadow-soft: 0 10px 24px rgba(0, 0, 0, 0.3);
+  --shadow-brand: 0 14px 30px rgba(79, 141, 255, 0.28);
+}
+
+html[data-theme="dark"] body {
+  background: var(--page);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] a {
+  color: var(--blue);
+}
+
+/* Shell */
+html[data-theme="dark"] .topbar {
+  background: rgba(11, 16, 32, 0.92);
+  border-bottom-color: rgba(38, 49, 90, 0.75);
+}
+
+html[data-theme="dark"] .topbar__menu {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .search input {
+  background: #162042;
+  color: var(--ink);
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .search input:focus {
+  background: #1a254d;
+  border-color: rgba(110, 160, 255, 0.45);
+}
+
+html[data-theme="dark"] .search svg {
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .icon-button {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .icon-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .sidebar {
+  background: var(--grad-sidebar);
+  color: var(--white);
+}
+
+html[data-theme="dark"] .nav-link {
+  color: rgba(232, 237, 255, 0.82);
+}
+
+html[data-theme="dark"] .nav-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--white);
+}
+
+/* Cards and surfaces */
+html[data-theme="dark"] .card {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+
+html[data-theme="dark"] .card--lavender {
+  background: var(--grad-lavender);
+}
+
+html[data-theme="dark"] .card__eyebrow,
+html[data-theme="dark"] .muted {
+  color: var(--muted);
+}
+
+/* Inputs and forms */
+html[data-theme="dark"] .field__input,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .field textarea {
+  background: #162042;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .field__input::placeholder,
+html[data-theme="dark"] .field textarea::placeholder {
+  color: #7f8bb8;
+}
+
+html[data-theme="dark"] .field__label {
+  color: var(--ink-soft);
+}
+
+/* Alerts and toasts */
+html[data-theme="dark"] .toast {
+  background: #162042;
+  color: var(--ink);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .empty-state {
+  background: rgba(110, 160, 255, 0.08);
+  color: var(--muted);
+}
+
+html[data-theme="dark"] .skeleton {
+  background: linear-gradient(
+    100deg,
+    rgba(38, 49, 90, 0.7) 20%,
+    rgba(22, 32, 66, 0.95) 40%,
+    rgba(38, 49, 90, 0.7) 60%
+  );
+}
+
+html[data-theme="dark"] .progress {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Lesson and realm surfaces */
+html[data-theme="dark"] .lesson-card {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .lesson-card--locked {
+  background: #162042;
+  color: #9aa6d6;
+}
+
+html[data-theme="dark"] .realm-node {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+}
+
+html[data-theme="dark"] .realm-node--locked {
+  background: #162042;
+}
+
+html[data-theme="dark"] .realm-node--locked .realm-node__title {
+  color: #9aa6d6;
+}
+
+html[data-theme="dark"] .quiz-question {
+  background: #1a2345;
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .quiz-option {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .quiz-option:hover {
+  border-color: rgba(110, 160, 255, 0.5);
+}
+
+html[data-theme="dark"] .lesson-activity {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .rail-card,
+html[data-theme="dark"] .lesson-head {
+  background: var(--grad-lavender);
+}
+
+html[data-theme="dark"] .stat {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .badge-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .milestone__icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .achievement__icon {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--violet);
+}
+
+html[data-theme="dark"] .feed-item {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .lb-row {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .lb-row--me {
+  background: rgba(110, 160, 255, 0.12);
+  border-color: rgba(110, 160, 255, 0.35);
+}
+
+html[data-theme="dark"] .admin-stat,
+html[data-theme="dark"] .admin-guard {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+html[data-theme="dark"] .admin-table th,
+html[data-theme="dark"] .admin-table td {
+  border-bottom-color: var(--line);
+}
+
+html[data-theme="dark"] .admin-table__name,
+html[data-theme="dark"] .admin-stat__value {
+  color: var(--ink);
+}
+
+/* Auth pages keep their dark story panel; soften the glass card in light mode
+   is handled by the existing auth CSS. In dark mode, keep the same treatment. */
+html[data-theme="dark"] .auth-card {
+  background: rgba(9, 20, 56, 0.72);
+  border-color: rgba(126, 160, 255, 0.24);
+}
+
+/* Map page already uses a night palette; only adapt the HUD text surfaces. */
+html[data-theme="dark"] .hud {
+  background: rgba(8, 16, 36, 0.82);
+  border-color: rgba(120, 170, 255, 0.24);
+  color: #e8edff;
+}
+
+/* Scrollbars */
+html[data-theme="dark"] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #0b1020;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #26315a;
+  border-radius: 999px;
+}
+
+/* Theme toggle control */
+.theme-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 20, 64, 0.08);
+  border: 1px solid var(--line);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.theme-toggle__option {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
+}
+
+.theme-toggle__option.is-active {
+  background: var(--grad-brand);
+  color: var(--white);
+  box-shadow: var(--shadow-soft);
+}
+
+html[data-theme="dark"] .topbar__theme {
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .topbar__theme:hover {
+  background: rgba(255, 255, 255, 0.08);
+}

@@ -1,30 +1,18 @@
-"""Lesson detail and activity schemas for the practical lesson experience.
-
-Activities are a discriminated union on ``type`` so the frontend can switch
-components safely and OpenAPI documents each shape precisely.
-"""
-
 from datetime import datetime
 from typing import Annotated, Literal, Union
-
 from pydantic import BaseModel, ConfigDict, Field
-
 from schemes.realm import NodeState
-
-
 class _ActivityBase(BaseModel):
     id: int
     order_index: int
     title: str | None = None
     description: str | None = None
     duration_seconds: int | None = None
-
-
 class TextActivity(_ActivityBase):
     type: Literal["text"] = "text"
     content: str
 
-
+    
 class VideoActivity(_ActivityBase):
     type: Literal["video"] = "video"
     video_url: str | None = None

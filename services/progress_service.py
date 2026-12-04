@@ -56,15 +56,7 @@ def award_xp(
     source_type: str,
     source_id: int,
 ) -> XpTransaction | None:
-    """Award XP once for a given source.
-
-    Returns the ledger row, or ``None`` when this source was already paid.
-
-    The running total is incremented by a single UPDATE, so two awards that
-    arrive at the same time queue on the row lock instead of overwriting each
-    other the way a Python read-modify-write would. The level is then derived
-    from the total the database actually produced.
-    """
+    
     if amount <= 0:
         raise ValueError("XP awards must be positive")
 
@@ -175,12 +167,7 @@ def get_progress(db: Session, user_id: int) -> dict:
 
 
 def get_dashboard(db: Session, user: User) -> dict:
-    """Compose the full player dashboard in one place.
-
-    Values that exist are read from their authority (the ledger-derived
-    totals on the user row, real completion counts); values whose source does
-    not exist yet report zero rather than a guess.
-    """
+    
     progress = get_progress(db, user.id)
     stats = db.get(PlayerStats, user.id)
 

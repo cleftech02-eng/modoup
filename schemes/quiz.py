@@ -1,21 +1,9 @@
-"""Quiz schemas.
-
-The retrieval schema deliberately has no field for correctness: options carry
-only ``id``, ``text`` and their order. Explanations and the answer key only
-appear in the submission result.
-"""
-
 from datetime import datetime
-
 from pydantic import BaseModel, Field
-
-
 class QuizOptionOut(BaseModel):
     id: int
     text: str
     order_index: int
-
-
 class QuizQuestionOut(BaseModel):
     id: int
     prompt: str
@@ -23,8 +11,6 @@ class QuizQuestionOut(BaseModel):
     points: int
     order_index: int
     options: list[QuizOptionOut]
-
-
 class QuizOut(BaseModel):
     id: int
     lesson_id: int | None = None

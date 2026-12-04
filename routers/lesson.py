@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
 from auth.dependencies import get_current_user
 from database import get_db
 from model import Activity, Lesson, LessonCompletion, LessonContent, Realm, User
@@ -19,6 +18,7 @@ from services import (
     exercise_service,
     learning_service,
     quiz_service,
+    skill_service,
 )
 from services.progress_service import award_xp, get_progress, refresh_player_stats
 from services.realm_service import (
@@ -149,6 +149,8 @@ def complete_lesson(
         )
     refresh_player_stats(db, current_user.id)
     badge_service.evaluate_and_award(db, current_user)
+    # Keep the stored technology skills in step with the lesson just finished.
+    skill_service.refresh_skills(db, current_user.id)
 
     try:
         db.commit()

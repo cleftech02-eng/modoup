@@ -5,8 +5,10 @@ from .completion import LessonCompletion
 from .activity import Activity
 from .xp_transaction import XpTransaction
 from .player_stats import PlayerStats
+from .skill import TECHNOLOGIES, UserSkill
 from .auth_attempt import AuthAttempt
 from .email_verification import EmailVerification
+from .email_send_limit import EmailSendLimit
 from .password_reset import PasswordReset
 from .revoked_token import RevokedToken
 from .learning import (
@@ -42,8 +44,11 @@ __all__ = [
     "Activity",
     "XpTransaction",
     "PlayerStats",
+    "UserSkill",
+    "TECHNOLOGIES",
     "AuthAttempt",
     "EmailVerification",
+    "EmailSendLimit",
     "PasswordReset",
     "RevokedToken",
     "LearningTrack",

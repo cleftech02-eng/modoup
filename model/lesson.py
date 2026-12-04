@@ -1,5 +1,4 @@
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     ForeignKey,
@@ -10,17 +9,13 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.realm import Realm
     from model.completion import LessonCompletion
     from model.learning import LessonContent, TrackModule
     from model.quiz import Quiz
     from model.exercise import Exercise
-
-
 class Lesson(Base):
     __tablename__ = "lessons"
 

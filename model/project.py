@@ -1,12 +1,5 @@
-"""Reusable project structures: module projects and final projects.
-
-Projects are their own rows, not text embedded in a lesson, so the same
-structure can back a module project in one track and be reused elsewhere.
-"""
-
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -19,21 +12,14 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.learning import LearningTrack, TrackModule
     from model.lesson import Lesson
     from model.user import User
-
 PROJECT_SUBMISSION_STATUSES = ("submitted", "evaluated", "needs_revision")
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
 class Project(Base):
     __tablename__ = "projects"
 

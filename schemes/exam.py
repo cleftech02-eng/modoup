@@ -1,10 +1,5 @@
-"""Phase examination, attempt history and achievement schemas."""
-
 from datetime import datetime
-
 from pydantic import BaseModel, Field
-
-
 class PhaseStatusOut(BaseModel):
     module_id: int
     title: str
@@ -43,8 +38,6 @@ class ExamAvailabilityOut(BaseModel):
 
 
 class ExamAnswerResultOut(BaseModel):
-    """Per-question feedback, returned only after submission."""
-
     question_id: int
     prompt: str
     selected_option_ids: list[int]

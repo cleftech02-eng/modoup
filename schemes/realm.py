@@ -1,11 +1,7 @@
 from typing import Literal
-
 from pydantic import BaseModel, ConfigDict
-
-
 class RealmOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     id: int
     name: str
     slug: str
@@ -43,6 +39,9 @@ class RealmNode(BaseModel):
     is_required: bool
     xp_reward: int
     state: NodeState
+    # The phase the lesson belongs to, so the lesson board can draw stages.
+    module_id: int | None = None
+    module_title: str | None = None
 
 
 class RealmProgressOut(BaseModel):

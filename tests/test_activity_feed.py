@@ -1,8 +1,4 @@
-"""The activity feed must only ever return the caller's own events."""
-
 from model import Activity
-
-
 def test_feed_returns_only_the_callers_events(
     client, db_session, make_user, auth_headers
 ):

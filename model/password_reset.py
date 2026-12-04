@@ -2,8 +2,6 @@ from datetime import datetime, timezone
 from sqlalchemy import String, DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
-
-
 class PasswordReset(Base):
     __tablename__ = "password_resets"
 

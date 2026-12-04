@@ -1,11 +1,7 @@
 from datetime import datetime, timezone
-
 from sqlalchemy import String, DateTime, ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column
-
 from database import Base
-
-
 class EmailVerification(Base):
     __tablename__ = "email_verifications"
 

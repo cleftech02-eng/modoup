@@ -15,7 +15,14 @@ from services.email_service import (
 logger = logging.getLogger(__name__)
 
 
-def request_password_reset(db: Session, email: str) -> None:
+def request_password_reset(db: Session, email: str) -> str:
+    """Create a reset token and mail it.
+
+    Returns ``"sent"``, ``"no_user"`` or ``"failed"`` so the caller can give
+    the send slot back when our own mail provider is the problem, without ever
+    telling the client whether the address is registered.
+    """
+
     normalized_email = email.strip().lower()
 
     user = db.query(User).filter(
@@ -25,7 +32,7 @@ def request_password_reset(db: Session, email: str) -> None:
 
 
     if user is None:
-        return
+        return "no_user"
 
     raw_token = generate_password_reset_token()
     token_hash = hash_password_reset_token(raw_token)
@@ -64,6 +71,9 @@ def request_password_reset(db: Session, email: str) -> None:
             "Password reset email failed for user ID %s",
             user.id
         )
+        return "failed"
+
+    return "sent"
 
 
 def reset_user_password(

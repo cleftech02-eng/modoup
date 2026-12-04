@@ -1,10 +1,3 @@
-"""Administrator API: content CRUD, assessment review, students and statistics.
-
-These routes are authoring tools, so the tests exercise the full lifecycle —
-create, read, update, delete — and the failure modes that matter: partial
-updates, duplicate keys, unknown ids and student access.
-"""
-
 from model import (
     AchievementBadge,
     Exercise,
@@ -21,7 +14,6 @@ from model import (
     TrackModule,
     UserBadge,
 )
-
 
 def _world(db):
     realm = Realm(

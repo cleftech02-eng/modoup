@@ -1,5 +1,4 @@
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     ForeignKeyConstraint,
@@ -9,14 +8,10 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.user import User
     from model.lesson import Lesson
-
-
 class Realm(Base):
     __tablename__ = "realms"
 
@@ -60,7 +55,5 @@ class Realm(Base):
         default=0,
         nullable=False,
     )
-
-
     users: Mapped[list["User"]] = relationship("User", back_populates="current_realm")
     lessons: Mapped[list["Lesson"]] = relationship("Lesson", back_populates="realm", order_by="Lesson.order_index")

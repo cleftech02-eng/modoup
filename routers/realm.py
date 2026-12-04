@@ -1,9 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from auth.dependencies import get_current_user
 from database import get_db
-from model import Activity, Realm, User
+from model import Activity, LearningTrack, Realm, User
 from schemes.realm import RealmMapOut, RealmOut, RealmSelect
 from schemes.user import UserOut
 from services.realm_service import (
@@ -45,7 +44,22 @@ def select_realm(
             detail=f"Realm is locked ({reason})",
         )
 
+    track = (
+        db.query(LearningTrack)
+        .filter(
+            LearningTrack.realm_id == realm.id,
+            LearningTrack.is_published.is_(True),
+        )
+        .order_by(LearningTrack.order_index, LearningTrack.id)
+        .first()
+    )
+
     current_user.current_realm_id = realm.id
+
+    # Registering on the realm map is one write: the realm *and* its track are
+    # stored together, so the choice can never be half-saved.
+    if track is not None:
+        current_user.selected_track_id = track.id
 
     db.add(Activity(
         user_id=current_user.id,

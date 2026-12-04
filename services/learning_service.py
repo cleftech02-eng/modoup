@@ -1,15 +1,6 @@
-"""Read-side authority for the practical lesson experience.
-
-Access rules are not re-implemented here: a lesson's state still comes from
-``services.realm_service.compute_node_states``, so the new lesson screen can
-never unlock something the realm map considers locked.
-"""
-
 from datetime import datetime, timezone
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
 from model import (
     ContentProgress,
     Exercise,
@@ -65,12 +56,6 @@ def lesson_state(db: Session, user: User, lesson: Lesson) -> str:
 
 
 def lesson_access(db: Session, user: User, lesson_id: int) -> tuple[Lesson, str]:
-    """Load a lesson and refuse it when it is unpublished or locked.
-
-    Locked content is never delivered, matching ``GET /lessons`` which sends
-    an empty body for locked lessons. A lesson inside a learning phase also
-    waits for the previous phase's examination and practical project.
-    """
     lesson = get_lesson(db, lesson_id)
 
     if not lesson.is_published:
@@ -135,12 +120,6 @@ def submitted_exercise_ids(
 
 
 def lesson_requirements(db: Session, user_id: int, lesson: Lesson) -> dict:
-    """Whether the student has met this lesson's configured requirements.
-
-    A requirement only exists when the lesson actually has the matching
-    published activity. Lessons without quizzes or exercises therefore keep
-    completing exactly as before.
-    """
     quizzes = published_quizzes(db, lesson.id)
     exercises = published_exercises(db, lesson.id)
 

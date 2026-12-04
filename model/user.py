@@ -3,6 +3,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     String,
+    Text,
     Integer,
     ForeignKey,
     DateTime,
@@ -64,6 +65,9 @@ class User(Base):
     )
 
 
+    # Profile picture stored as a small image data URL (see PATCH /profile/me).
+    avatar: Mapped[str | None] = mapped_column(Text, nullable=True)
+
     google_id: Mapped[str | None] = mapped_column(
         String(255),
         unique=True,
@@ -79,6 +83,14 @@ class User(Base):
     current_realm_id: Mapped[int | None] = mapped_column(
         ForeignKey("realms.id"),
         nullable=True,
+    )
+
+    # The track the student registered for on the realm map. Choosing a realm
+    # stores the matching track here so the choice survives sign-out.
+    selected_track_id: Mapped[int | None] = mapped_column(
+        ForeignKey("learning_tracks.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     hp: Mapped[int] = mapped_column(
@@ -138,4 +150,13 @@ class User(Base):
         back_populates="user",
         uselist=False,
         cascade="all, delete-orphan",
+    )
+
+    # Technology skill levels (HTML, CSS, JavaScript, Python) kept on the
+    # learning profile for the lesson path and the planned chat tutor.
+    skills = relationship(
+        "UserSkill",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="UserSkill.technology",
     )

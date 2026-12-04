@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Home · MODO UP</title>
+    <meta name="description" content="Your MODO UP dashboard: level, XP, recommended lessons and the learner ranking." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <div class="dash">
+            <div class="dash__main">
+              <section class="hero-card" aria-labelledby="hero-title">
+                <div class="hero-card__copy">
+                  <h1 class="hero-card__title" id="hero-title">
+                    Welcome back,<br /><span data-greeting>Learner</span>
+                  </h1>
+                  <p class="hero-card__text">
+                    Keep learning, keep climbing. The next level is closer than you think!
+                  </p>
+                  <a class="btn btn--brand" href="lessons.html">
+                    Start Learning <span data-icon="arrowRight"></span>
+                  </a>
+                </div>
+              </section>
+
+              <section class="card card--lavender journey" data-journey aria-live="polite">
+                <div>
+                  <h2>Start journey</h2>
+                  <p class="muted small">Loading your path...</p>
+                </div>
+              </section>
+
+              <section class="card card--lavender skills-overview" aria-labelledby="skills-title">
+                <div class="card__head">
+                  <h2 id="skills-title">Your Skills Overview</h2>
+                  <span class="chip chip--muted">By realm</span>
+                </div>
+                <div class="skills-overview__body" data-skills aria-live="polite">
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                </div>
+                <p class="muted small">Percentages are completed required lessons per realm.</p>
+              </section>
+
+              <section class="card card--lavender" aria-labelledby="recommended-title">
+                <div class="card__head">
+                  <h2 id="recommended-title">Recommended For You</h2>
+                  <a class="small" href="lessons.html">See all</a>
+                </div>
+                <div class="recommended" data-recommended aria-live="polite">
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                </div>
+              </section>
+            </div>
+
+            <aside class="dash__side" style="display: grid; gap: 1.15rem" aria-label="Your stats">
+              <section class="level-card" aria-label="Level progress">
+                <svg class="level-card__compass" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                  <circle cx="50" cy="50" r="42" stroke="currentColor" stroke-width="2" opacity=".55" />
+                  <path d="M50 12 58 42 88 50 58 58 50 88 42 58 12 50 42 42z" fill="currentColor" opacity=".9" />
+                  <circle cx="50" cy="50" r="5" fill="#07143D" />
+                </svg>
+                <div style="width: 100%">
+                  <p class="level-card__label" data-level>Level -</p>
+                  <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Experience to next level">
+                    <div class="progress__bar" data-xp-bar style="width: 0%"></div>
+                  </div>
+                  <div class="level-card__xp">
+                    <span>Progress</span>
+                    <span data-xp-label>Loading...</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="card" aria-labelledby="quick-title">
+                <h2 id="quick-title" style="margin-bottom: .8rem">Quick Actions</h2>
+                <div class="quick-list">
+                  <a class="quick-link" href="lessons.html">
+                    <span class="quick-link__icon" data-icon="play"></span>
+                    <span>Start Lesson</span>
+                    <span class="quick-link__arrow" data-icon="chevronRight"></span>
+                  </a>
+                  <a class="quick-link" href="lessons.html">
+                    <span class="quick-link__icon" data-icon="help"></span>
+                    <span>Take a Quiz</span>
+                    <span class="quick-link__arrow" data-icon="chevronRight"></span>
+                  </a>
+                  <a class="quick-link" href="map.html">
+                    <span class="quick-link__icon" data-icon="map"></span>
+                    <span>Realm map</span>
+                    <span class="quick-link__arrow" data-icon="chevronRight"></span>
+                  </a>
+                </div>
+              </section>
+
+              <section class="card card--lavender" aria-labelledby="ranking-title">
+                <div class="card__head">
+                  <h2 id="ranking-title">Learner's Ranking</h2>
+                  <a class="small" href="leaderboard.html">See all</a>
+                </div>
+                <div class="ranking" data-ranking aria-live="polite">
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                  <div class="skeleton skeleton--line"></div>
+                </div>
+              </section>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/dashboard.js?v=3"></script>
+  </body>
+</html>

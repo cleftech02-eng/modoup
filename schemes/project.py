@@ -1,10 +1,5 @@
-"""Project and project-submission schemas."""
-
 from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field
-
-
 class ProjectOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -23,7 +18,6 @@ class ProjectOut(BaseModel):
     is_final: bool
     xp_reward: int
     order_index: int
-
     submitted: bool = False
     submission_status: str | None = None
     score: int | None = None
@@ -37,7 +31,6 @@ class ProjectSubmissionIn(BaseModel):
 
 class ProjectSubmissionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-
     id: int
     user_id: int
     project_id: int

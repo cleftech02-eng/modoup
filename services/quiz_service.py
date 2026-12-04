@@ -1,17 +1,7 @@
-"""Quiz retrieval and grading.
-
-The answer key lives in this module's reach only. Retrieval builds its payload
-field by field, so ``is_correct`` cannot leak even if the model grows; scoring
-is computed here from the database, never from anything the client sends.
-"""
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
 from model import Activity, Quiz, QuizAttempt, QuizAttemptAnswer, User
 from services.progress_service import award_xp
-
-
 def quiz_for_lesson(
     db: Session,
     lesson_id: int,
@@ -76,11 +66,6 @@ def grade_quiz(
     quiz: Quiz,
     answers: list,
 ) -> dict:
-    """Validate and score a submission, then record the attempt.
-
-    Raises ``HTTPException`` 400 for answers that reference another quiz, so a
-    crafted request cannot harvest an unrelated question's answer key.
-    """
     questions = sorted(quiz.questions, key=lambda q: (q.order_index, q.id))
 
     if not questions:

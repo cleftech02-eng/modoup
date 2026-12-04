@@ -1,6 +1,5 @@
 from datetime import date, datetime, timezone
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     CheckConstraint,
     Date,
@@ -9,25 +8,14 @@ from sqlalchemy import (
     Integer,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.user import User
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
 class PlayerStats(Base):
-    """Cached counters shown on the player dashboard.
-
-    Every value here is rebuildable from the source tables (completions,
-    sessions, activity days, the XP ledger). This table is a cache for cheap
-    reads, never the authority for anything.
-    """
-
     __tablename__ = "player_stats"
 
     __table_args__ = (

@@ -1,12 +1,5 @@
-"""Learning tracks: catalogue, module detail and per-student progress.
-
-Lesson states and completion are read from the existing progression tables, so
-a track never has its own parallel notion of what is unlocked or finished.
-"""
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
 from model import (
     Lesson,
     LessonCompletion,
@@ -285,6 +278,7 @@ def track_summary(db: Session, user_id: int, track: LearningTrack) -> dict:
         "image_url": track.image_url,
         "order_index": track.order_index,
         "xp_reward": track.xp_reward,
+        "realm_id": track.realm_id,
         "module_count": len(modules),
         "lesson_count": len(lesson_ids),
         "completed_lessons": completed_lessons,

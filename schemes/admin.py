@@ -1,14 +1,5 @@
-"""Administrator request bodies.
-
-Everything is optional on the patch models so a single ``PATCH`` can change one
-field without resending the record.
-"""
-
 from typing import Literal
-
 from pydantic import BaseModel, Field
-
-
 class TrackIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     slug: str = Field(min_length=1, max_length=80, pattern="^[a-z0-9-]+$")

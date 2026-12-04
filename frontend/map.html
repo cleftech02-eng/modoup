@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Realm Map · MODO UP</title>
+    <meta
+      name="description"
+      content="Pick your MODO UP realm on the floating map. Choosing one registers your learning track on your account."
+    />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/map3d.css?v=6" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body class="map-body">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b667c"/><stop offset=".6" stop-color="#2a3349"/><stop offset="1" stop-color="#121829"/></linearGradient>
+<linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b9a52"/><stop offset="1" stop-color="#1f5a30"/></linearGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="currentColor" stop-opacity=".6"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+<linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="currentColor" stop-opacity=".55"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+<symbol id="base" viewBox="0 0 200 170"><path d="M10 60Q100 92 190 60L176 100 160 128 138 150 118 166 100 170 84 160 62 146 42 124 26 98Z" fill="url(#rock)"/><path d="M100 170L118 166 138 150 160 128 150 100 122 112 100 122Z" fill="#000" opacity=".25"/><g fill="none" stroke="#9aa8c0" opacity=".25"><path d="M30 84Q100 112 170 84"/><path d="M44 104Q100 128 156 104"/><path d="M62 128Q100 144 138 128"/></g><g fill="none" stroke="currentColor" stroke-width="1.6" opacity=".7"><path d="M56 98L66 124 60 140"/><path d="M122 108L130 136"/><path d="M92 120L96 150"/></g><ellipse cx="100" cy="60" rx="94" ry="30" fill="url(#grass)"/><ellipse cx="100" cy="57" rx="74" ry="22" fill="#0e1b34"/><ellipse cx="100" cy="56" rx="64" ry="30" fill="url(#gl)"/><ellipse cx="100" cy="58" rx="60" ry="17" fill="none" stroke="currentColor" stroke-width="2.2"/><ellipse cx="100" cy="58" rx="40" ry="11" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".8"/><g fill="#2c8a45"><circle cx="24" cy="56" r="7"/><circle cx="176" cy="56" r="7"/><circle cx="36" cy="68" r="5"/><circle cx="166" cy="68" r="5"/></g></symbol>
+</defs></svg>
+
+    <img class="backdrop" src="assets/img/realm-map-bg.webp" alt="" aria-hidden="true" />
+
+    <aside class="hud" id="hud" aria-label="Player status">
+      <span class="hud__avatar" id="hud-avatar" aria-hidden="true">··</span>
+      <div class="hud__body">
+        <div class="hud__row">
+          <span data-map-name>Learner</span>
+          <span><b id="hud-xp">0</b> XP</span>
+        </div>
+        <div class="hud__bar" role="progressbar" aria-label="XP progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="hud-bar">
+          <i id="hud-fill"></i>
+        </div>
+        <div class="hud__sub"><span>Level <b id="hud-level">1</b></span><a href="dashboard.html">Dashboard →</a></div>
+      </div>
+    </aside>
+
+    <main class="stage" aria-label="Realm Map">
+  <img class="bg" src="assets/img/realm-map-bg.webp" width="1988" height="964" alt="Misty night landscape of mountains and forests">
+  <svg class="paths" viewBox="0 0 994 482" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#4ab8ff" stroke-width="3" vector-effect="non-scaling-stroke"><path d="M190 345L340 150L497 300L650 150L800 345"/></g></svg>
+  <canvas class="gl3d" aria-hidden="true"></canvas>
+  <div class="realm realm--code" id="realm-code" data-slot="0" role="button" tabindex="0" aria-label="Realm of Code" style="--c:#2f9bff;--x:70;--y:243;--w:240;--h:204"><span class="hit"><svg class="art" viewBox="0 0 200 170" role="img" aria-label="Floating island, Realm of Code"><use href="#base"/><rect x="92" y="0" width="16" height="50" fill="url(#beam)"/><g fill="#14233f" stroke="currentColor" stroke-width="1.2"><rect x="54" y="28" width="12" height="28"/><rect x="72" y="14" width="14" height="42"/><rect x="114" y="18" width="14" height="38"/><rect x="134" y="30" width="12" height="26"/></g><g fill="currentColor" opacity=".85"><rect x="77" y="22" width="4" height="3"/><rect x="77" y="31" width="4" height="3"/><rect x="119" y="26" width="4" height="3"/><rect x="119" y="35" width="4" height="3"/></g></svg></span><i class="zone"></i><i class="ripple"></i><span class="label" style="--cx:60;--cy:203;--ml:-1.00;--pw:10.60"><span class="hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5M13 5l-2 14"/></svg></span><span class="pill"><b>Realm of Code</b><small>Lv 1 - 20</small></span></span></div>
+<div class="realm realm--security" style="--c:#2ee6b0;--x:212.5;--y:41.6;--w:255;--h:216.8" data-slot="1" role="button" tabindex="0"><svg class="art" viewBox="0 0 200 170" role="img" aria-label="Floating island, Realm of Security"><use href="#base"/><path d="M100 14L126 24V44C126 58 113 64 100 69 87 64 74 58 74 44V24Z" fill="#0e2a30" stroke="currentColor" stroke-width="2"/><path d="M89 42l8 8 15-16" fill="none" stroke="currentColor" stroke-width="3"/><g fill="#14233f" stroke="currentColor" stroke-width="1.2"><rect x="50" y="38" width="14" height="18"/><rect x="136" y="38" width="14" height="18"/></g></svg><span class="label" style="--cx:340;--cy:2;--ml:-1.10;--pw:12.50"><span class="hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="pill"><b>Realm of Security</b><small>inactive</small></span></span></div>
+<div class="realm realm--data" style="--c:#b45cff;--x:374.5;--y:195.9;--w:245;--h:208.2" data-slot="2" role="button" tabindex="0"><svg class="art" viewBox="0 0 200 170" role="img" aria-label="Floating island, Realm of Data"><use href="#base"/><g fill="#231a52" stroke="currentColor" stroke-width="1.2"><rect x="82" y="22" width="36" height="30"/><ellipse cx="100" cy="22" rx="18" ry="5"/><ellipse cx="100" cy="34" rx="18" ry="5" fill="none"/><ellipse cx="100" cy="46" rx="18" ry="5" fill="none"/><ellipse cx="100" cy="52" rx="18" ry="5"/></g><g fill="#14233f" stroke="currentColor" stroke-width="1.2"><rect x="52" y="34" width="14" height="22"/><rect x="134" y="34" width="14" height="22"/></g></svg><span class="label" style="--cx:497;--cy:444;--ml:-1.10;--pw:10.80"><span class="hex"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3 3 7 3s7-1.3 7-3"/></svg></span><span class="pill"><b>Realm of Data</b><small>inactive</small></span></span></div>
+<div class="realm realm--intel" style="--c:#ffa826;--x:525;--y:43.8;--w:250;--h:212.5" data-slot="3" role="button" tabindex="0"><svg class="art" viewBox="0 0 200 170" role="img" aria-label="Floating island, Realm of Intelligence"><use href="#base"/><circle cx="100" cy="34" r="22" fill="url(#gl)"/><circle cx="100" cy="36" r="13" fill="#ffd27a" stroke="currentColor" stroke-width="2"/><g fill="#14233f" stroke="currentColor" stroke-width="1.2"><rect x="58" y="20" width="12" height="36"/><rect x="130" y="20" width="12" height="36"/></g></svg><span class="label" style="--cx:650;--cy:4;--ml:-1.00;--pw:13.90"><span class="hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 3.5A3 3 0 006.5 6.5a3 3 0 00-2 3 3 3 0 001 2.3 3.2 3.2 0 002 5 3 3 0 004.5 1.2V4.6a2 2 0 00-2.5-1.1zM14.5 3.5a3 3 0 013 3 3 3 0 012 3 3 3 0 01-1 2.3 3.2 3.2 0 01-2 5 3 3 0 01-4.5 1.2V4.6a2 2 0 012.5-1.1zM9 9h1.5M13.5 9H15M9 13h1.5M13.5 13H15"/></svg></span><span class="pill"><b>Realm of Intelligence</b><small>inactive</small></span></span></div>
+<div class="realm realm--design" style="--c:#ff5cc8;--x:692.5;--y:253.6;--w:215;--h:182.8" data-slot="4" role="button" tabindex="0"><svg class="art" viewBox="0 0 200 170" role="img" aria-label="Floating island, Realm of Design"><use href="#base"/><g fill="#2a1236" stroke="currentColor" stroke-width="1.2"><rect x="80" y="28" width="40" height="28"/></g><rect x="86" y="34" width="28" height="14" fill="currentColor" opacity=".4"/><g fill="#ff9fd8"><circle cx="62" cy="36" r="13"/><circle cx="142" cy="34" r="13"/></g><g fill="#6b3a4a"><rect x="60" y="44" width="4" height="12"/><rect x="140" y="42" width="4" height="14"/></g></svg><span class="label" style="--cx:800;--cy:476;--ml:-1.20;--pw:12.40"><span class="hex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-5-4-11-8-11z"/><circle cx="8" cy="11" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="11" r="1"/></svg></span><span class="pill"><b>Realm of Design</b><small>inactive</small></span></span></div>
+</main>
+
+    <p class="map-hint" data-map-hint>
+      Click a realm to register its track. Your choice is saved to your account.
+    </p>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script src="assets/vendor/three.min.js"></script>
+    <script type="module" src="assets/js/pages/map.js?v=4"></script>
+  </body>
+</html>

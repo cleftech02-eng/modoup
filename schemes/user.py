@@ -9,9 +9,19 @@ class UserOut(BaseModel):
     id: int
     full_name: str
     email: EmailStr
+    avatar: str | None = None
     current_realm_id: int | None = None
+    selected_track_id: int | None = None
     hp: int
     level: int
+    is_verified: bool = False
+    is_admin: bool = False
+
+
+class SignupOut(UserOut):
+    """Signup response: the new account plus whether mail actually left."""
+
+    email_sent: bool = False
 
 class Token(BaseModel):
     access_token: str

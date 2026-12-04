@@ -1,14 +1,8 @@
-"""Project lookup and submission handling."""
-
 from datetime import datetime, timezone
-
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-
 from model import Activity, Project, ProjectSubmission, User
 from services.progress_service import award_xp
-
-
 def get_project(db: Session, project_id: int) -> Project:
     project = db.get(Project, project_id)
 
@@ -42,7 +36,7 @@ def submit_project(
     repository_url: str | None = None,
     live_url: str | None = None,
 ) -> tuple[ProjectSubmission, int]:
-    """Record a project submission and pay its XP once."""
+    
     submission = ProjectSubmission(
         user_id=user.id,
         project_id=project.id,
@@ -83,7 +77,7 @@ def mark_submission_status(
     score: int | None = None,
     feedback: str | None = None,
 ) -> ProjectSubmission:
-    """Evaluation hook used by staff tooling; kept next to the data it writes."""
+    
     submission.status = status
     submission.score = score
     submission.feedback = feedback

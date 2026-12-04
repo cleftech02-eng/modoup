@@ -1,24 +1,21 @@
 from datetime import date, datetime
-
 from pydantic import BaseModel, Field
-
 from schemes.exam import BadgeSummaryOut
 from schemes.realm import RealmOut
+from schemes.skill import SkillOut
+
+
+class ProfileUpdate(BaseModel):
+    """Fields a student may change about their own profile."""
+
+    avatar: str | None = Field(default=None, max_length=800_000)
 
 
 class ProfileOut(BaseModel):
-    """Everything the player dashboard needs, in one response.
-
-    The first set of fields is the original payload and must keep working
-    unchanged for the frontend; everything after it is additive.
-    """
-
-
     id: int
     full_name: str
     email: str
-
-
+    avatar: str | None = None
     level: int
     xp: int
     xp_for_next_level: int
@@ -53,3 +50,6 @@ class ProfileOut(BaseModel):
 
     badges: list[BadgeSummaryOut] = Field(default_factory=list)
     badge_count: int = 0
+
+    # HTML, CSS, JavaScript and Python progress, stored on user_skills.
+    skills: list[SkillOut] = Field(default_factory=list)

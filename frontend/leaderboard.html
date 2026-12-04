@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Leaderboard · MODO UP</title>
+    <meta
+      name="description"
+      content="The MODO UP leaderboard: the top three learners on the podium and the full ranking beneath."
+    />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <div class="page-head">
+            <div>
+              <h1>Leaderboard</h1>
+              <p class="page-head__sub">
+                Climb the ranks — the top three take the podium.
+              </p>
+            </div>
+            <a class="btn btn--ghost btn--sm" href="dashboard.html">Back to home</a>
+          </div>
+
+          <section class="lb-hero" aria-labelledby="lb-hero-title">
+            <div class="lb-hero__copy">
+              <p class="card__eyebrow" style="color:rgba(255,255,255,.7)">Learners on the rise</p>
+              <h2 class="lb-hero__title" id="lb-hero-title">Who's climbing today?</h2>
+              <p class="lb-hero__text">
+                Earn XP by finishing lessons. The podium shows the top three,
+                and everyone else is listed below.
+              </p>
+              <p class="lb-hero__me" data-my-rank aria-live="polite">Loading your rank...</p>
+            </div>
+            <div class="lb-hero__art" data-icon="trophy" aria-hidden="true"></div>
+          </section>
+
+          <section class="podium" data-podium aria-label="Top three learners" aria-live="polite">
+            <div class="skeleton skeleton--line"></div>
+          </section>
+
+          <section class="card" aria-labelledby="lb-list-title">
+            <div class="card__head">
+              <h2 id="lb-list-title">Full ranking</h2>
+              <span class="small muted" data-total></span>
+            </div>
+            <ol class="lb-list" data-list aria-live="polite">
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </ol>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/leaderboard.js"></script>
+  </body>
+</html>

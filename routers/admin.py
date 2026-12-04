@@ -1,13 +1,6 @@
-"""Secure content administration.
-
-Every route here requires ``is_admin``. Students are rejected with 403 before
-any content is read, so unpublished drafts can never leak through this router.
-"""
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-
 from auth.dependencies import require_admin
 from database import get_db
 from model import (
@@ -859,6 +852,7 @@ def list_students(
             "id": student.id,
             "full_name": student.full_name,
             "email": student.email,
+            "avatar": student.avatar,
             "xp": student.xp,
             "level": student.level,
             "completed_lessons": db.query(LessonCompletion)

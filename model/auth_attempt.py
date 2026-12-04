@@ -1,10 +1,7 @@
-
 from datetime import datetime, timezone
 from sqlalchemy import String, Integer, DateTime, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
-
-
 class AuthAttempt(Base):
     __tablename__ = "auth_attempts"
 

@@ -1,13 +1,5 @@
-"""Quizzes with server-side scoring.
-
-Correct answers live only on ``QuizOption.is_correct``. Nothing in the
-retrieval path serialises that column, so the frontend can never be trusted
-with the answer key; submission is graded here.
-"""
-
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -21,23 +13,15 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.lesson import Lesson
     from model.user import User
 
 QUESTION_TYPES = ("single", "multiple")
-
-
 QUIZ_TYPES = ("lesson", "phase_exam")
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
 class Quiz(Base):
     __tablename__ = "quizzes"
 

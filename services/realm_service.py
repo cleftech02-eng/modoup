@@ -1,28 +1,5 @@
-"""Realm map: which realms and lessons a player may access, and why.
-
-This module is the only place those decisions are made. The frontend renders
-whatever state it is handed and never derives access itself.
-
-Unlock rules
-------------
-A realm is open when it is available and its prerequisite realm (if any) is
-complete. A realm is complete when every required, published lesson in it has
-been completed.
-
-A lesson is
-- ``completed`` when the player has completed it;
-- ``locked`` when the realm is closed, the lesson is unpublished, its explicit
-  prerequisite is incomplete, or an earlier required lesson in the same realm
-  is still incomplete;
-- ``in_progress`` when the player has an active session on it;
-- ``available`` otherwise.
-"""
-
 from sqlalchemy.orm import Session
-
 from model import Lesson, LessonCompletion, Realm
-
-
 LOCKED = "locked"
 AVAILABLE = "available"
 IN_PROGRESS = "in_progress"
@@ -56,7 +33,7 @@ def _required_published(lessons: list[Lesson]) -> list[Lesson]:
 
 
 def realm_is_completed(lessons: list[Lesson], completed_ids: set[int]) -> bool:
-    """A realm is complete once every required, published lesson is done."""
+    
     required = _required_published(lessons)
 
     if not required:
@@ -70,7 +47,8 @@ def realm_lock_reason(
     realm: Realm,
     completed_ids: set[int],
 ) -> str | None:
-    """Why this realm is closed, or ``None`` when it is open."""
+    
+
     if not realm.is_available:
         return "realm_unavailable"
 
@@ -98,11 +76,7 @@ def compute_node_states(
     in_progress_ids: frozenset[int] | set[int] = frozenset(),
     realm_unlocked: bool = True,
 ) -> list[tuple[Lesson, str]]:
-    """Decide every node state, in order.
-
-    Pure so the rules can be tested without a database. ``lessons`` must be in
-    ``order_index`` order; the ordered required-lesson rule depends on it.
-    """
+    
     states: list[tuple[Lesson, str]] = []
     required_before: set[int] = set()
 
@@ -190,6 +164,12 @@ def get_realm_map(
             "is_required": lesson.is_required,
             "xp_reward": lesson.xp_reward,
             "state": state,
+            # The phase a lesson belongs to, so the path can group its nodes
+            # into stages without a second request per module.
+            "module_id": lesson.module_id,
+            "module_title": (
+                lesson.module.title if lesson.module is not None else None
+            ),
         }
         for lesson, state in compute_node_states(
             lessons,

@@ -1,13 +1,4 @@
-"""Achievement badge evaluation.
-
-Badges are rows with a JSON criterion, so an administrator can add a new badge
-without a code change. Evaluation reads real records only — it never trusts
-anything the client sends — and ``user_badges``' unique pair makes awarding
-idempotent.
-"""
-
 from datetime import datetime, timezone
-
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -200,11 +191,6 @@ def criteria_met(db: Session, user: User, criteria: dict) -> bool:
 
 
 def evaluate_and_award(db: Session, user: User) -> list[UserBadge]:
-    """Award every badge whose criterion is satisfied, exactly once.
-
-    Returns only the awards created by this call, so callers can tell the
-    student what is new.
-    """
     earned_ids = {
         row[0]
         for row in db.query(UserBadge.badge_id).filter(

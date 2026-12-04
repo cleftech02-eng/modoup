@@ -1,23 +1,4 @@
-"""Phase progression: examinations and practical projects gate the next phase.
-
-A phase is a ``TrackModule``. Its examination is the ``Quiz`` with
-``quiz_type="phase_exam"`` and ``module_id`` set, so attempts reuse the
-existing ``quiz_attempts`` history and grading. Its practical assessment is
-the module's ``Project`` with its existing submissions.
-
-Rules
------
-- An examination opens only when every published lesson in the module is
-  completed by the student.
-- A phase is complete when its examination is passed *and* its practical
-  project has a submission (``submitted``, ``evaluated`` or
-  ``needs_revision`` resumes access).
-- The next phase stays locked until the previous phase is complete. The first
-  phase is always open.
-"""
-
 from sqlalchemy.orm import Session
-
 from model import (
     Lesson,
     LearningTrack,
@@ -28,10 +9,7 @@ from model import (
     TrackModule,
 )
 from services.realm_service import completed_lesson_ids
-
-EXAM_PASSING_SCORE = 70
-
-
+EXAM_PASSING_SCORE = 75
 def track_modules(db: Session, track_id: int) -> list[TrackModule]:
     return (
         db.query(TrackModule)
@@ -123,11 +101,6 @@ def project_submission(
 
 
 def phase_completed(db: Session, user_id: int, module: TrackModule) -> bool:
-    """All lessons done, exam passed and practical work handed in.
-
-    An assessment that does not exist yet is not treated as passed; the phase
-    simply reports itself incomplete until it is added.
-    """
     completed, total = lessons_completed(db, user_id, module.id)
 
     if not total or completed < total:

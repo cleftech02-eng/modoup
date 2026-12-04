@@ -1,8 +1,5 @@
-"""Phase examinations: availability, sitting them, and attempt history."""
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from auth.dependencies import get_current_user
 from database import get_db
 from model import (

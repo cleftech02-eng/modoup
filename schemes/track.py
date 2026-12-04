@@ -1,10 +1,5 @@
-"""Learning track schemas: catalogue, detail and progress."""
-
 from pydantic import BaseModel, Field
-
 from schemes.realm import NodeState
-
-
 class TrackSummary(BaseModel):
     id: int
     name: str
@@ -13,6 +8,7 @@ class TrackSummary(BaseModel):
     image_url: str | None = None
     order_index: int
     xp_reward: int
+    realm_id: int | None = None
     module_count: int
     lesson_count: int
     completed_lessons: int

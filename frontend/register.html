@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Create your account · MODO UP</title>
+    <meta name="description" content="Create a MODO UP account and start learning today." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/auth.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body class="auth-layout">
+    <aside class="auth-story" data-auth-story></aside>
+
+    <section class="auth-panel">
+      <form class="auth-card" data-register-form novalidate>
+        <a class="auth-card__brand" href="index.html">
+          <img class="auth-brand__mark" src="assets/img/logo.png" alt="" width="397" height="353" />
+          <span>Modo Up</span>
+        </a>
+
+        <h1 class="auth-card__title">Welcome !!!</h1>
+        <p class="auth-card__sub">Start your journey with us today.</p>
+
+        <div class="alert alert--error" data-alert role="alert" hidden></div>
+
+        <div>
+          <div class="auth-field">
+            <span class="auth-field__icon" data-icon="user"></span>
+            <label class="sr-only" for="register-name">Full name</label>
+            <input id="register-name" name="full_name" type="text" autocomplete="name" placeholder="Full name" required minlength="2" maxlength="100" />
+          </div>
+          <div class="auth-error" data-error="fullName" role="alert"></div>
+        </div>
+
+        <div>
+          <div class="auth-field">
+            <span class="auth-field__icon" data-icon="mail"></span>
+            <label class="sr-only" for="register-email">Email address</label>
+            <input id="register-email" name="email" type="email" autocomplete="email" placeholder="Email Address" required />
+          </div>
+          <div class="auth-error" data-error="email" role="alert"></div>
+        </div>
+
+        <div>
+          <div class="auth-field">
+            <span class="auth-field__icon" data-icon="lock"></span>
+            <label class="sr-only" for="register-password">Password</label>
+            <input id="register-password" name="password" type="password" autocomplete="new-password" placeholder="Password" required minlength="8" maxlength="72" />
+            <button class="auth-field__toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">
+              <span data-icon="eye"></span>
+            </button>
+          </div>
+          <div class="auth-error" data-error="password" role="alert"></div>
+        </div>
+
+        <div>
+          <div class="auth-field">
+            <span class="auth-field__icon" data-icon="lock"></span>
+            <label class="sr-only" for="register-confirm">Confirm password</label>
+            <input id="register-confirm" name="confirm_password" type="password" autocomplete="new-password" placeholder="Confirm Password" required minlength="8" maxlength="72" />
+            <button class="auth-field__toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">
+              <span data-icon="eye"></span>
+            </button>
+          </div>
+          <div class="auth-error" data-error="confirmPassword" role="alert"></div>
+        </div>
+
+        <p class="auth-note" style="text-align: left">
+          Use at least 8 characters with a letter and a number.
+        </p>
+
+        <label class="checkbox">
+          <input type="checkbox" name="remember" />
+          <span>Remember me</span>
+        </label>
+
+        <button class="btn btn--brand btn--block" type="submit">Create Account</button>
+
+        <div class="auth-divider"><span>OR</span></div>
+
+        <div class="google-slot" data-google-slot>
+          <button class="google-button" type="button" disabled>Continue with Google</button>
+        </div>
+
+        <p class="auth-card__foot">
+          Already have an account? <a href="login.html">Log in</a>
+        </p>
+      </form>
+
+      <div class="auth-card" data-success hidden></div>
+    </section>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/auth-register.js"></script>
+  </body>
+</html>

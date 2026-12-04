@@ -1,15 +1,5 @@
-"""Flexible learning content: tracks, modules, ordered lesson activities.
-
-A lesson keeps its existing body (``Lesson.content``) so the current lesson
-API and progression rules are untouched. Everything the new interactive
-experience needs hangs off it as ordered content blocks in their own table,
-which is what lets one lesson mix text, video, code, exercises and quizzes
-without storing any of it as an untyped blob.
-"""
-
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -23,9 +13,7 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.lesson import Lesson
     from model.project import Project
@@ -33,20 +21,12 @@ if TYPE_CHECKING:
     from model.exercise import Exercise
     from model.realm import Realm
 
-
 CONTENT_TYPES = ("text", "video", "image", "code", "quiz", "exercise", "project")
-
-
 CONTENT_STATUSES = ("viewed", "completed")
-
-
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
 class LearningTrack(Base):
-    """A thematic learning track made of ordered modules."""
-
+ 
     __tablename__ = "learning_tracks"
 
     __table_args__ = (
@@ -128,14 +108,7 @@ class TrackModule(Base):
 
 
 class LessonContent(Base):
-    """One ordered learning activity inside a lesson.
-
-    ``content_type`` decides which of the typed columns apply. That keeps the
-    structure honest: a text block has ``body``, a video block has
-    ``video_url``/``duration_seconds``, a code block has ``language`` and
-    ``code``, and quiz/exercise/project blocks point at their own table.
-    """
-
+    
     __tablename__ = "lesson_contents"
 
     __table_args__ = (

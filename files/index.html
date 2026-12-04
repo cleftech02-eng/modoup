@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Modo Up – Create your account</title>
+<!-- ASSUMED fonts: replace once the source font is confirmed -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="styles.css"/>
+</head><body>
+<!-- Icon sprite. "mark" is a PLACEHOLDER: replace with the original Modo Up logo. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="mg" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#1A6BFF"/><stop offset="1" stop-color="#8B3DFF"/></linearGradient></defs>
+  <symbol id="mark" viewBox="0 0 100 100" fill="none"><path d="M16 84V40l26 26 22-26v44" stroke="url(#mg)" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/><path d="M46 56L84 18M64 16h22v22" stroke="url(#mg)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="eyeOff" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6M16 14c3 0 6 1 6 5"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20V9"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H3c0 4 2 5 4 5M17 6h4c0 4-2 5-4 5M12 14v4M8 21h8"/></symbol>
+</svg>
+
+<main class="page">
+  <section class="hero" aria-label="Modo Up">
+    <div class="brand hero__brand"><img class="brand__mark" src="logo-mark.png" alt="Modo Up logo"><use href="#mark"/></svg><span>Modo Up</span></div>
+    <h1 class="hl"><span class="sr-only">Make your next move.</span><span class="hl__stage" aria-hidden="true"></span></h1>
+    <p class="sub">Learn new skills. Build with others. Level up together.</p>
+    <div class="bar"></div>
+    <div class="stage"><div class="art">
+      <div class="orbits" aria-hidden="true">
+        <svg class="rings" viewBox="0 0 100 80"><ellipse cx="50" cy="36.8" rx="46" ry="16"/><ellipse cx="50" cy="36.8" rx="38" ry="27"/></svg>
+        <!-- --rx/--ry radii (cqw), --t half-period, --d delay; reverse direction flips the orbit -->
+        <div class="orb" style="--rx:41;--ry:16;--t:10s;--d:0s"><span><i class="tile"><svg class="i"><use href="#code"/></svg></i></span></div>
+        <div class="orb" style="--rx:38;--ry:22;--t:10s;--d:-5s"><span><i class="tile" style="animation-delay:-1.3s"><svg class="i"><use href="#people"/></svg></i></span></div>
+        <div class="orb" style="--rx:43;--ry:13;--t:10s;--d:-10s"><span><i class="tile" style="animation-delay:-2.6s"><svg class="i"><use href="#chart"/></svg></i></span></div>
+        <div class="orb" style="--rx:36;--ry:19;--t:10s;--d:-15s"><span><i class="tile" style="animation-delay:-3.9s"><svg class="i"><use href="#trophy"/></svg></i></span></div>
+        <div class="orb" style="--rx:44;--ry:28;--t:10s;--d:-2.5s"><span><i class="tile gem"></i></span></div>
+        <div class="orb" style="--rx:44;--ry:26;--t:10s;--d:-12.5s"><span><i class="tile gem g2"></i></span></div>
+      </div>
+      <div class="hero-m">
+        <div class="platform"></div><!-- PLACEHOLDER pedestal: swap for your artwork -->
+        <div class="m-float">
+          <img id="heroM" src="hero-m.png" alt=""/>
+          <svg class="m-fallback" id="mFallback" viewBox="0 0 100 100" hidden><use href="#mark"/></svg><!-- PLACEHOLDER M -->
+        </div>
+      </div>
+    </div></div>
+    <!-- Bottom tagline row, per your latest layout guide. Delete this <ul> to remove it. -->
+    <ul class="tagline" aria-label="Learn, Connect, Compete, Grow"><li>Learn</li><li>Connect</li><li>Compete</li><li>Grow</li></ul>
+  </section>
+
+  <section class="auth" aria-label="Authentication">
+    <div class="flip" id="flip">
+      <div class="face face--front" id="faceSignup">
+        <div class="brand"><img class="brand__mark" src="logo-mark.png" alt="Modo Up logo"><use href="#mark"/></svg><span>Modo Up</span></div>
+        <h2>Create your account</h2>
+        <p class="lede">Join a community of learners, builders and dreamers.</p>
+        <div data-form="signup"></div>
+      </div>
+      <div class="face face--back" id="faceLogin">
+        <div class="brand"><img class="brand__mark" src="logo-mark.png" alt="Modo Up logo"><use href="#mark"/></svg><span>Modo Up</span></div>
+        <h2>Welcome back</h2>
+        <p class="lede">Log in to pick up where you left off.</p>
+        <div data-form="login"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="script.js"></script>
+</body></html>

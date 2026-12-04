@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>MODO UP</title>
+    <meta name="description" content="MODO UP - a gamified learning platform. Learn, connect, compete and grow." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        background: radial-gradient(80% 70% at 30% 10%, #1746c8, #07143d 70%);
+        color: #fff;
+        text-align: center;
+        padding: 2rem;
+      }
+      .boot {
+        display: grid;
+        gap: 0.9rem;
+        justify-items: center;
+      }
+      .boot__mark {
+        width: 76px;
+        height: 76px;
+        animation: pulse 1.6s ease-in-out infinite;
+      }
+      .boot p {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 0.9rem;
+      }
+      @keyframes pulse {
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot__mark {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="boot">
+      <img class="boot__mark" src="assets/img/favicon.png" alt="" width="76" height="76" />
+      <h1>MODO UP</h1>
+      <p>Opening your learning space...</p>
+      <noscript><p>JavaScript is required to use MODO UP.</p></noscript>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module">
+      import { readToken } from "./assets/js/auth.js";
+
+      // A signed-in visitor belongs on the dashboard; everyone else logs in.
+      window.location.replace(readToken() ? "dashboard.html" : "login.html");
+    </script>
+  </body>
+</html>

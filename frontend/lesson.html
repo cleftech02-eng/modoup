@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Lesson · MODO UP</title>
+    <meta name="description" content="A MODO UP lesson with its activities, quiz and exercises." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+
+        <main class="page">
+          <a class="btn btn--quiet btn--sm" href="lessons.html" style="align-self: flex-start">
+            <span data-icon="arrowLeft"></span> Back to Lessons
+          </a>
+
+          <section class="lesson-head" data-lesson-head aria-live="polite">
+            <span class="lesson-head__icon" data-icon="code"></span>
+            <div>
+              <p class="lesson-head__meta">Loading lesson...</p>
+              <h1>Please wait</h1>
+            </div>
+          </section>
+
+          <div class="lesson-layout">
+            <div style="display: grid; gap: 1rem" data-activities aria-live="polite">
+              <div class="skeleton skeleton--title"></div>
+              <div class="skeleton skeleton--line"></div>
+              <div class="skeleton skeleton--line"></div>
+            </div>
+
+            <aside class="lesson-rail">
+              <div data-rail></div>
+              <div data-lesson-actions style="display: grid; gap: 0.6rem"></div>
+            </aside>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/lesson.js"></script>
+  </body>
+</html>

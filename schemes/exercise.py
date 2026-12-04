@@ -1,10 +1,5 @@
-"""Exercise and project submission schemas."""
-
 from datetime import datetime
-
 from pydantic import BaseModel, ConfigDict, Field
-
-
 class ExerciseOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

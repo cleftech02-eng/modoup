@@ -1,12 +1,5 @@
-"""Practical exercises and the work students submit for them.
-
-Submissions are stored, never executed. There is no code runner here on
-purpose: nothing the student sends is evaluated by the application server.
-"""
-
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING
-
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -19,9 +12,7 @@ from sqlalchemy import (
     Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
 from database import Base
-
 if TYPE_CHECKING:
     from model.lesson import Lesson
     from model.user import User
@@ -31,7 +22,6 @@ SUBMISSION_STATUSES = ("submitted", "evaluated", "needs_revision")
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
 
 class Exercise(Base):
     __tablename__ = "exercises"
