@@ -40,12 +40,12 @@ def _frontend_url() -> str:
 
 def create_verification_link(token: str) -> str:
     query = urlencode({"token": token})
-    return f"{_frontend_url()}/verify-email?{query}"
+    return f"{_frontend_url()}/verify-email.html?{query}"
 
 
 def create_password_reset_link(token: str) -> str:
     query = urlencode({"token": token})
-    return f"{_frontend_url()}/reset-password?{query}"
+    return f"{_frontend_url()}/reset-password.html?{query}"
 
 
 def build_verification_email(

@@ -7,6 +7,7 @@ DEV_ORIGINS = (
     "http://127.0.0.1:5176",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://modoup.vercel.app",
     "https://modoup-frontend.vercel.app",
 )
 class Settings(BaseSettings):
@@ -18,19 +19,17 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     BASE_URL: str = "https://modoup-1.onrender.com"
 
-    CORS_ORIGINS: str = "https://modoup-frontend.vercel.app,"\
-    "https://modoup-frontend.onrender.com,"\
+    CORS_ORIGINS: str = "https://modoup.vercel.app,"\
+    "https://modoup-frontend.vercel.app,"\
     "http://localhost:5176,http://127.0.0.1:5176"
     CORS_ORIGIN_REGEX: str = ""
     TEST_DATABASE_URL: str = ""
-    FRONTEND_URL: str = "http://localhost:5176"
+    FRONTEND_URL: str = "https://modoup.vercel.app"
     MAIL_SERVER: str = "smtp.gmail.com"
     MAIL_PORT: int = 587
     MAIL_USERNAME: str = ""
     MAIL_PASSWORD: str = ""
     MAIL_FROM: str = ""
-
-    VITE_API_BASE_URL: str = "https://modoup-1.onrender.com"
     GOOGLE_CLIENT_ID: str
     GOOGLE_CLIENT_SECRET: str
 
@@ -61,7 +60,6 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
-
 
 @lru_cache
 def get_settings() -> Settings:

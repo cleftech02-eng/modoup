@@ -17,10 +17,10 @@ def test_email_links_use_the_configured_frontend_url(monkeypatch):
     )
 
     assert create_verification_link("abc") == (
-        "https://app.modoup.example/verify-email?token=abc"
+        "https://app.modoup.example/verify-email.html?token=abc"
     )
     assert create_password_reset_link("xyz") == (
-        "https://app.modoup.example/reset-password?token=xyz"
+        "https://app.modoup.example/reset-password.html?token=xyz"
     )
 
 

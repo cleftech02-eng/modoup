@@ -26,6 +26,7 @@ app = FastAPI(
 )
 
 allowed_origins = [
+    "https://modoup.vercel.app",
     "https://modoup-frontend.vercel.app",
     "http://localhost:5176",
     "http://127.0.0.1:5176",
