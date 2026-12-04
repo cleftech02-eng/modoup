@@ -21,6 +21,13 @@ from routers import (
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
+logger.info(
+    "Modo Up API starting: environment=%s algorithm=%s token_expiry_minutes=%s",
+    settings.ENVIRONMENT,
+    settings.ALGORITHM,
+    settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+)
+
 app = FastAPI(
     title="Modo Up API",
     description="MODO UP Backend API",

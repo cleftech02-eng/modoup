@@ -146,6 +146,8 @@ def logout(
 ):
     """Revoke this token server-side so a copied JWT stops working."""
 
+    settings = get_settings()
+
     payload = jwt.decode(
         token,
         settings.SECRET_KEY,

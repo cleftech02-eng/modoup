@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 ENV_FILE = Path(__file__).resolve().parent / ".env"
 DEV_ORIGINS = (
@@ -54,6 +55,26 @@ class Settings(BaseSettings):
                 origins.append(origin)
 
         return origins
+
+    @field_validator("*", mode="before")
+    @classmethod
+    def _strip_string_values(cls, value):
+        """Trim accidental whitespace/quotes from configuration values.
+
+        Render and local ``.env`` files frequently carry trailing spaces or
+        surrounding quotes. Trimming keeps creation and validation of tokens
+        using the same clean value without changing intentional content.
+        """
+
+        if not isinstance(value, str):
+            return value
+
+        value = value.strip()
+
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1].strip()
+
+        return value
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

@@ -18,11 +18,25 @@ function queryOverride() {
   return value ? value : "";
 }
 
-export const API_BASE = (
-  queryOverride() ||
-  env.API_URL ||
-  "https://modoup-1.onrender.com"
-).replace(/\/+$/, "");
+// When the page is served from a production host (such as Vercel) but the
+// baked-in API origin still points at localhost (a stale build or a missing
+// MODO_API_URL), fall back to the deployed backend instead of trying to reach
+// the user's own machine.
+function resolveApiUrl() {
+  const candidate = queryOverride() || env.API_URL || "https://modoup-1.onrender.com";
+
+  const isProductionHost =
+    window.location.hostname.endsWith("vercel.app") ||
+    window.location.hostname === "modoup.vercel.app";
+
+  if (isProductionHost && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(candidate)) {
+    return "https://modoup-1.onrender.com";
+  }
+
+  return candidate;
+}
+
+export const API_BASE = resolveApiUrl().replace(/\/+$/, "");
 
 /** Request timeout in milliseconds, so a cold backend cannot hang the UI. */
 export const REQUEST_TIMEOUT = 30000;
