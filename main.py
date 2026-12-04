@@ -20,11 +20,17 @@ from routers import (
 )
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
 app = FastAPI(
     title="Modo Up API",
-    description="API for Modo Up, a gamified learning platform.",
+    description="MODO UP Backend API",
+    version="1.0.0",
+    telemetry={
+        "tracing": False,
+        "metrics": False,
+        "logs": False,
+    }
 )
-
 allowed_origins = [
     "https://modoup.vercel.app",
     "https://modoup-frontend.vercel.app",
