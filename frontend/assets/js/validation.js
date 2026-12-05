@@ -6,6 +6,10 @@ export function isEmail(value) {
   return EMAIL_PATTERN.test(String(value).trim());
 }
 
+export function isUsername(value) {
+  return /^[A-Za-z0-9_.-]{3,32}$/.test(String(value).trim());
+}
+
 /**
  * The backend accepts 8-72 characters. The UI also asks for a letter and a
  * digit so an obviously weak password is caught before the request.
@@ -26,14 +30,21 @@ export function passwordProblems(password, fullName = "") {
 }
 
 /** Validate the registration form; returns a map of field -> message. */
-export function validateRegistration({ fullName, email, password, confirmPassword }) {
+export function validateRegistration({ fullName, username, email, password, confirmPassword }) {
   const errors = {};
 
   if (!fullName || fullName.trim().length < 2) {
     errors.fullName = "Enter your full name (at least 2 characters).";
   }
 
-  if (!isEmail(email)) errors.email = "Enter a valid email address.";
+  if (!username || !isUsername(username)) {
+    errors.username = "Choose a username (3-32 letters, numbers, . _ or -).";
+  }
+
+  // Email is optional: only validate when supplied.
+  if (email && String(email).trim() && !isEmail(email)) {
+    errors.email = "Enter a valid email address.";
+  }
 
   const problems = passwordProblems(password, fullName);
 

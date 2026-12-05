@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Mini Games · MODO UP</title>
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+    <style>
+      .mg { display: grid; gap: 1rem; }
+      .mg__tabs { display: flex; gap: .5rem; flex-wrap: wrap; }
+      .mg__tab { padding: .4rem .8rem; border-radius: 999px; border: 1px solid var(--border, #ddd); background: transparent; cursor: pointer; }
+      .mg__tab.is-active { background: var(--brand, #4263eb); color: #fff; border-color: var(--brand, #4263eb); }
+      .mg__card { border: 1px solid var(--border, #ddd); border-radius: 12px; padding: 1rem; background: var(--surface, #fff); }
+      .mg__code { font-family: monospace; white-space: pre-wrap; background: #f1f3f9; padding: .75rem; border-radius: 8px; }
+      .mg__status { font-size: .9rem; }
+      .mg__status.ok { color: #2f9e44; }
+      .mg__status.err { color: #e03131; }
+      .mg__list { display: grid; gap: .5rem; }
+      .mg__item { border: 1px solid var(--border, #ddd); border-radius: 8px; padding: .5rem; cursor: grab; }
+      @media (max-width: 720px) { .mg__item { cursor: default; } }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+        <main class="page">
+          <a class="btn btn--quiet btn--sm" href="lessons.html"><span data-icon="arrowLeft"></span> Back to Lessons</a>
+          <section class="mg" aria-labelledby="mg-title">
+            <div>
+              <p class="muted small">Mini Games</p>
+              <h1 id="mg-title">Practice your coding skills</h1>
+            </div>
+            <div class="mg__tabs" role="tablist">
+              <button class="mg__tab is-active" data-game="bug" type="button">Find the Bug</button>
+              <button class="mg__tab" data-game="arrange" type="button">Arrange the Code</button>
+              <button class="mg__tab" data-game="predict" type="button">Predict the Output</button>
+            </div>
+            <div data-game-panel></div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/mini-games.js"></script>
+  </body>
+</html>

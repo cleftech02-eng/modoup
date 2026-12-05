@@ -19,7 +19,12 @@ const user = await requireUser();
 
 // Declared before the first call into initialise(): module bindings are in the
 // temporal dead zone until their declaration runs.
-const lessonId = Number(queryParam("id"));
+// Some live links still carry the junk an older path renderer appended to
+// `href` (for example `?id=21 data-node=`). Take the leading number so those
+// links open the lesson they name instead of failing, while `?id=abc` is
+// still rejected below.
+const requestedId = String(queryParam("id") || "").trim();
+const lessonId = Number((requestedId.match(/^\d+/) || [""])[0]);
 const activitiesSlot = document.querySelector("[data-activities]");
 
 let lessonList = [];
@@ -210,18 +215,36 @@ function shell(activity, title, body, isDone, lesson) {
   `;
 }
 
+/**
+ * The catalogue stores YouTube links as `https://www.youtube.com/embed/<id>`,
+ * while watch, share and shorts links use other shapes, so read the id from
+ * any of them instead of assuming the `?v=` form.
+ */
+function youtubeId(url) {
+  const match = url.match(
+    /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/|\/live\/|\/v\/)([A-Za-z0-9_-]{6,})/,
+  );
+
+  return match ? match[1] : "";
+}
+
 function renderVideo(activity) {
   if (!activity.video_url) {
-    return '<p class="muted small">A video has not been attached to this activity yet.</p>';
+    return '<p class="muted small">No video is available for this lesson yet. The text, code examples, exercises and quiz below cover everything you need.</p>';
   }
 
   const url = mediaUrl(activity.video_url);
 
   if (/youtu\.?be/.test(url)) {
-    const id = url.split(/v=|youtu\.be\//)[1]?.split(/[&?]/)[0];
+    const id = youtubeId(url);
+
+    if (!id) {
+      return `<p class="muted small">This video could not be embedded.
+        <a href="${escapeHtml(url)}" target="_blank" rel="noopener">Watch it on YouTube</a>.</p>`;
+    }
 
     return `<div class="video-frame">
-      <iframe src="https://www.youtube.com/embed/${encodeURIComponent(id || "")}"
+      <iframe src="https://www.youtube.com/embed/${encodeURIComponent(id)}"
         title="${escapeHtml(activity.title || "Lesson video")}" allowfullscreen
         allow="accelerometer; clipboard-write; encrypted-media; picture-in-picture"></iframe>
     </div>`;
@@ -471,7 +494,7 @@ function renderActions(lesson) {
     </button>
     ${
       nextLesson && !nextLesson.locked
-        ? `<a class="btn btn--ghost btn--block" href="lesson.html?id=${nextLesson.id}">
+        ? `<a class="btn btn--ghost btn--block" href="lesson.html?id=${encodeURIComponent(String(nextLesson.id))}">
              Next ${icon("arrowRight")}
            </a>`
         : nextLesson

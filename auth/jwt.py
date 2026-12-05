@@ -9,8 +9,12 @@ from config import get_settings
 logger = logging.getLogger(__name__)
 
 
-def create_access_token(user_id: int) -> str:
-    """Create a signed JWT for ``user_id`` using the active application settings."""
+def create_access_token(user_id: int, token_version: int = 0) -> str:
+    """Create a signed JWT for ``user_id`` using the active application settings.
+
+    ``token_version`` mirrors ``users.token_version``. Bumping the stored value
+    (after a password recovery) invalidates every token issued before it.
+    """
 
     settings = get_settings()
 
@@ -21,10 +25,9 @@ def create_access_token(user_id: int) -> str:
 
     payload = {
         "sub": str(user_id),
+        "ver": int(token_version or 0),
         "iat": issued_at,
         "exp": expire,
-        # A unique id keeps two tokens issued in the same second distinct, so
-        # revoking one (logout) never accidentally invalidates the other.
         "jti": uuid.uuid4().hex,
     }
 
@@ -36,14 +39,7 @@ def create_access_token(user_id: int) -> str:
 
 
 def verify_token(token: str) -> dict | None:
-    """Decode and validate a JWT, returning its payload or ``None``.
-
-    Failure reasons are logged without ever including the token, its signature
-    or the configured secret.
-    """
-
     settings = get_settings()
-
     try:
         return jwt.decode(
             token,
@@ -51,7 +47,7 @@ def verify_token(token: str) -> dict | None:
             algorithms=[settings.ALGORITHM],
         )
 
-    except Exception as exc:  # pragma: no cover - exercised via dependencies
+    except Exception as exc: 
         _log_jwt_failure(exc)
         return None
 

@@ -15,7 +15,7 @@ def list_learning_tracks(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Every published track with this student's progress."""
+   
     return [
         track_service.track_summary(db, current_user.id, track)
         for track in track_service.list_tracks(db)
@@ -28,7 +28,7 @@ def learning_track_detail(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Track detail: ordered modules, their lessons, states and projects."""
+   
     track = track_service.get_track(db, track_id)
 
     return track_service.track_detail(db, current_user.id, track)
@@ -51,7 +51,7 @@ def learning_track_projects(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Module projects and the final project of a track."""
+   
     track = track_service.get_track(db, track_id)
     projects = sorted(track.projects, key=lambda p: (p.order_index, p.id))
 

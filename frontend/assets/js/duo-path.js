@@ -41,7 +41,7 @@ export function duoPathHtml(
       return `${chest}
         <div class="duo-step duo-step--${position % 4}">
           <${tag} class="duo-node duo-node--${node.state}"
-            ${locked ? 'role="link" aria-disabled="true" tabindex="0"' : `href="lesson.html?id=${node.lesson_id}`}
+            ${locked ? 'role="link" aria-disabled="true" tabindex="0"' : `href="lesson.html?id=${encodeURIComponent(String(node.lesson_id ?? "").trim())}"`}
             data-node="${node.lesson_id}"
             data-state="${node.state}"
             aria-label="${escapeHtml(

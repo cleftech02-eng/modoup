@@ -1,10 +1,13 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from auth.dependencies import require_admin
 from database import get_db
 from model import (
     AchievementBadge,
+    RecoveryAudit,
+    RecoveryCode,
+    User,
     Exercise,
     LearningTrack,
     Lesson,
@@ -45,6 +48,10 @@ from schemes.admin import (
     TrackPatch,
 )
 from services import badge_service
+from services import security_service
+from services.recovery_service import issue_recovery_code
+from schemes.auth import AssistedRecoveryRequest, AssistedRecoveryOut
+
 
 router = APIRouter(
     prefix="/admin",
@@ -937,4 +944,123 @@ def admin_stats(db: Session = Depends(get_db)):
         "quiz_attempts": db.query(QuizAttempt).count(),
         "project_submissions": db.query(ProjectSubmission).count(),
         "badges_awarded": db.query(UserBadge).count(),
+    }
+
+@router.post(
+    "/recovery/issue",
+    response_model=AssistedRecoveryOut,
+    status_code=200,
+)
+def assisted_recovery(
+    data: AssistedRecoveryRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
+):
+    """Administrator-assisted recovery for users who lost their code.
+
+    Requires an admin. Records an audit row (who, when, why). Never exposes
+    passwords or prior codes. Issues a fresh code, invalidating the previous one
+    and revoking existing sessions.
+    """
+
+    from fastapi import Request as _Request
+
+    # Resolve the target account.
+    from sqlalchemy import func
+
+    identifier = data.identifier.strip()
+
+    if "@" in identifier:
+        user = db.query(User).filter(
+            func.lower(User.email) == identifier.lower()
+        ).first()
+    else:
+        user = db.query(User).filter(
+            func.lower(User.username) == identifier.lower()
+        ).first()
+
+    if user is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    # Issue a new code (invalidates the previous one).
+    new_code = issue_recovery_code(db, user)
+
+    # Revoke existing sessions.
+    user.token_version = (user.token_version or 0) + 1
+    db.add(user)
+
+    # Audit record.
+    client_ip = None
+    try:
+        from services.security_service import get_client_ip
+
+        client_ip = get_client_ip(request) if request is not None else None
+    except Exception:  # noqa: BLE001
+        client_ip = None
+
+    audit = RecoveryAudit(
+        user_id=user.id,
+        admin_user_id=current_admin.id,
+        reason=data.reason.strip(),
+        verification_method=data.verification_method.strip(),
+        verification_confirmed=data.verification_confirmed,
+        verification_notes=(data.verification_notes or "").strip() or None,
+        client_ip=client_ip,
+    )
+
+    db.add(audit)
+    db.commit()
+    db.refresh(audit)
+
+    return AssistedRecoveryOut(
+        audit_id=audit.id,
+        user_id=user.id,
+        username=user.username,
+        recovery_code=new_code,
+        message=(
+            "Relay this code to the user through a verified channel. "
+            "It will not be shown again."
+        ),
+    )
+
+
+@router.post("/announcements")
+def send_platform_announcement(
+    data: dict,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    """Send an opt-in platform announcement to eligible learners."""
+
+    subject = str((data or {}).get("subject") or "").strip()
+    content = str((data or {}).get("content") or "").strip()
+
+    if not subject or not content:
+        raise HTTPException(
+            status_code=400, detail="Subject and content are required."
+        )
+
+    if len(subject) > 150 or len(content) > 10000:
+        raise HTTPException(status_code=400, detail="Announcement is too long.")
+
+    allowed, retry_after = security_service.check_rate_limit(
+        db, "admin_announcement", str(admin.id)
+    )
+
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many announcement attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
+    from services import communication_service
+
+    result = communication_service.send_announcement(db, subject, content)
+
+    return {
+        "message": "Announcement processed.",
+        "subject": subject,
+        **result,
     }

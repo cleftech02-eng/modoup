@@ -51,6 +51,7 @@ async function initialise() {
   renderTechSkills(profile);
   wireThemeToggle();
   renderAccount(profile, user);
+  loadEmailPreferences();
   wireSecurityActions(profile, user);
 }
 
@@ -195,8 +196,9 @@ function renderAccount(profile, currentUser) {
 
   slot.innerHTML = [
     ["Full name", currentUser.full_name],
-    ["Email", currentUser.email],
-    ["Email status", currentUser.is_verified ? "Verified" : "Not verified"],
+    ["Username", currentUser.username || "-"],
+    ["Email", currentUser.email || "Not on file"],
+    ["Account status", "Active"],
     ["Member since", profile ? formatDate(profile.created_at) : "-"],
     ["Lessons completed", profile ? formatNumber(profile.completed_lessons) : "-"],
     ["Overall progress", profile ? `${profile.overall_progress_percent}%` : "-"],
@@ -225,6 +227,51 @@ function renderAccount(profile, currentUser) {
         <span class="muted small">${profile.completed_lessons}/${profile.total_lessons}</span>
       </div>`,
     );
+  }
+}
+
+async function loadEmailPreferences() {
+  const slot = document.querySelector("[data-email-prefs]");
+  if (!slot) return;
+
+  try {
+    const prefs = await profileApi.notificationPreferences();
+    const fields = [
+      ["notify_lesson_completion", "Lesson completion emails"],
+      ["notify_achievements", "Achievement emails"],
+      ["notify_milestones", "Milestone emails"],
+      ["notify_reminders", "Learning reminders"],
+      ["subscribe_announcements", "Platform announcements"],
+    ];
+
+    slot.innerHTML = fields
+      .map(
+        ([key, label]) => `
+      <label class="settings-row" style="cursor:pointer">
+        <div class="settings-row__body">
+          <div class="settings-row__title">${escapeHtml(label)}</div>
+        </div>
+        <input type="checkbox" data-email-pref="${key}" ${prefs[key] ? "checked" : ""} />
+      </label>`,
+      )
+      .join("");
+
+    slot.querySelectorAll("[data-email-pref]").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const payload = {};
+        slot.querySelectorAll("[data-email-pref]").forEach((box) => {
+          payload[box.dataset.emailPref] = box.checked;
+        });
+        try {
+          await profileApi.updateNotificationPreferences(payload);
+          toast("Email preferences saved.", "success");
+        } catch (error) {
+          toast(errorMessage(error), "error");
+        }
+      });
+    });
+  } catch (error) {
+    renderError(slot, error, () => loadEmailPreferences());
   }
 }
 
@@ -268,21 +315,31 @@ function wireSecurityActions(profile, currentUser) {
     await logout();
   });
 
-  const resetButton = document.querySelector("[data-send-reset]");
+  const rotateButton = document.querySelector("[data-rotate-recovery-code]");
 
-  resetButton.addEventListener("click", async () => {
-    setBusy(resetButton, true, "Sending...");
+  if (rotateButton) {
+    rotateButton.addEventListener("click", async () => {
+      const currentPassword = window.prompt("Enter your current password to replace your recovery code:");
 
-    try {
-      const result = await authApi.forgotPassword(currentUser.email);
+      if (!currentPassword) return;
 
-      toast(result.message, "success");
-    } catch (error) {
-      toast(errorMessage(error), "error");
-    } finally {
-      setBusy(resetButton, false);
-    }
-  });
+      setBusy(rotateButton, true, "Replacing...");
+
+      try {
+        const result = await authApi.rotateRecoveryCode({
+          current_password: currentPassword,
+        });
+
+        window.alert(
+          `${result.message}\n\nNew recovery code:\n${result.recovery_code}`,
+        );
+      } catch (error) {
+        toast(errorMessage(error), "error");
+      } finally {
+        setBusy(rotateButton, false);
+      }
+    });
+  }
 
   const deleteAccount = document.querySelector("[data-delete-account]");
 
@@ -305,13 +362,6 @@ function wireSecurityActions(profile, currentUser) {
         toast(errorMessage(error), "error");
       }
     });
-  }
-
-  const verifyLink = document.querySelector("[data-verify-link]");
-
-  if (!currentUser.is_verified) {
-    verifyLink.hidden = false;
-    verifyLink.href = `verify-email.html?email=${encodeURIComponent(currentUser.email)}`;
   }
 
   if (profile && profile.badge_count) {

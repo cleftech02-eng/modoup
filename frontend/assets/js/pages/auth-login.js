@@ -36,7 +36,9 @@ if (params.get("signedOut")) {
   showAlert(alertSlot, "Your session expired. Please log in again.", "info");
 }
 
-if (params.get("email")) form.email.value = params.get("email");
+if (params.get("email")) {
+  if (form.identifier) form.identifier.value = params.get("email");
+}
 
 if (googleSlot) googleSlot.innerHTML = `<span data-google-placeholder>${GOOGLE_MARK}</span>`;
 
@@ -51,34 +53,19 @@ redirectIfSignedIn().then((signedIn) => {
   });
 });
 
-function showUnverifiedHelp(email) {
-  showAlert(
-    alertSlot,
-    "This account still needs email verification. Open the link we emailed you, or request a new one.",
-    "info",
-  );
-
-  const help = document.querySelector("[data-unverified]");
-
-  if (help) {
-    help.hidden = false;
-    help.querySelector("a").href = `verify-email.html?email=${encodeURIComponent(email)}`;
-  }
-}
-
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   clearFieldErrors(form);
   showAlert(alertSlot, "");
 
-  const email = form.email.value.trim();
+  const identifier = form.identifier.value.trim();
   const password = form.password.value;
 
   let invalid = false;
 
-  if (!isEmail(email)) {
-    setFieldError(form, "email", "Enter a valid email address.");
+  if (!identifier) {
+    setFieldError(form, "identifier", "Enter your username or email.");
     invalid = true;
   }
 
@@ -94,13 +81,11 @@ form.addEventListener("submit", async (event) => {
   setBusy(button, true, "Logging in...");
 
   try {
-    await login(email, password, rememberInput.checked);
+    await login(identifier, password, rememberInput.checked);
     window.location.replace(safeNext());
   } catch (error) {
     if (error.status === 401) {
-      showAlert(alertSlot, "Incorrect email or password.", "error");
-    } else if (error.status === 403) {
-      showUnverifiedHelp(email);
+      showAlert(alertSlot, "Incorrect username or password.", "error");
     } else if (error.status === 429) {
       showAlert(
         alertSlot,

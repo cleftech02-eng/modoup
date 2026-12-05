@@ -175,7 +175,7 @@ def test_phases_are_listed_with_the_second_one_locked(
     assert body[0]["unlocked"] is True
     assert body[0]["lock_reason"] is None
     assert body[1]["unlocked"] is False
-    assert body[1]["lock_reason"] == "previous_phase_incomplete"
+    assert body[1]["lock_reason"] == "phase_exam_missing"
     assert body[0]["completed"] is False
 
 
@@ -626,3 +626,37 @@ def test_generated_diagrams_are_served(client):
     assert "box model" in response.text.lower()
 
     assert client.get("/media/does-not-exist.svg").status_code == 404
+
+
+def test_first_lesson_badge_awarded_once(client, db_session, make_user, auth_headers):
+    db_session.add(AchievementBadge(
+        slug="first-lesson",
+        name="First Lesson",
+        description="Complete a lesson",
+        icon="flag",
+        category="lesson",
+        criteria={"type": "lessons_completed", "count": 1, "track_slug": "frontend"},
+        xp_reward=0,
+        order_index=1,
+        is_active=True,
+    ))
+    db_session.commit()
+
+    user = make_user(email="badge@example.com")
+    track, first, second, lessons = _two_phase_track(db_session)
+    headers = auth_headers(user)
+
+    response = client.post(f"/lessons/{lessons[0].id}/complete", headers=headers)
+    assert response.status_code == 200
+
+    earned = client.get("/achievements/me", headers=headers).json()
+    assert any(badge["slug"] == "first-lesson" for badge in earned)
+
+    # Repeated requests must not duplicate the award.
+    client.get("/achievements/me", headers=headers)
+    assert (
+        db_session.query(UserBadge)
+        .filter(UserBadge.user_id == user.id)
+        .count()
+        == 1
+    )

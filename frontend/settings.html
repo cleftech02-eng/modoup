@@ -109,6 +109,17 @@
                 <div class="activity-list" data-activity aria-live="polite"></div>
               </section>
 
+              <section class="card" aria-labelledby="email-prefs-title">
+                <div class="card__head">
+                  <h2 id="email-prefs-title">Email communication</h2>
+                  <span class="chip chip--muted">Optional</span>
+                </div>
+                <p class="muted small">
+                  Choose which optional emails you want. Welcome and security notices may still be sent.
+                </p>
+                <div data-email-prefs aria-live="polite"></div>
+              </section>
+
               <section class="card" aria-labelledby="security-title">
                 <div class="card__head">
                   <h2 id="security-title">Security</h2>
@@ -116,18 +127,18 @@
 
                 <div class="settings-row">
                   <div class="settings-row__body">
-                    <div class="settings-row__title">Password</div>
-                    <div class="settings-row__text">We email a one-time link so no password is handled in the browser.</div>
+                    <div class="settings-row__title">Password recovery</div>
+                    <div class="settings-row__text">Use your recovery code or email (if on file) from the recovery page.</div>
                   </div>
-                  <button class="btn btn--ghost btn--sm" type="button" data-send-reset>Email reset link</button>
+                  <a class="btn btn--ghost btn--sm" href="forgot-password.html">Recover</a>
                 </div>
 
                 <div class="settings-row">
                   <div class="settings-row__body">
-                    <div class="settings-row__title">Email verification</div>
-                    <div class="settings-row__text">Verify your address to keep your account in good standing.</div>
+                    <div class="settings-row__title">Recovery code</div>
+                    <div class="settings-row__text">Replace your recovery code after proving your current password.</div>
                   </div>
-                  <a class="btn btn--ghost btn--sm" href="verify-email.html" data-verify-link hidden>Verify email</a>
+                  <button class="btn btn--ghost btn--sm" type="button" data-rotate-recovery-code>Replace code</button>
                 </div>
 
                 <div class="settings-row">

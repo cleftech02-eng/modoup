@@ -54,12 +54,27 @@
 
         <div>
           <div class="auth-field">
+            <span class="auth-field__icon" data-icon="user"></span>
+            <label class="sr-only" for="register-username">Username</label>
+            <input id="register-username" name="username" type="text" autocomplete="username" placeholder="Username" required minlength="3" maxlength="32" />
+          </div>
+          <div class="auth-error" data-error="username" role="alert"></div>
+        </div>
+
+        <div>
+          <div class="auth-field">
             <span class="auth-field__icon" data-icon="mail"></span>
-            <label class="sr-only" for="register-email">Email address</label>
-            <input id="register-email" name="email" type="email" autocomplete="email" placeholder="Email Address" required />
+            <label class="sr-only" for="register-email">Email address (optional)</label>
+            <input id="register-email" name="email" type="email" autocomplete="email" placeholder="Email Address (optional)" />
           </div>
           <div class="auth-error" data-error="email" role="alert"></div>
         </div>
+
+        <p class="auth-note" style="text-align: left; margin-top: -.4rem">
+          Email is optional. Every account gets a recovery code; accounts with a
+          working, verified email can also reset by email. Save your recovery
+          code somewhere safe — it is shown only once.
+        </p>
 
         <div>
           <div class="auth-field">

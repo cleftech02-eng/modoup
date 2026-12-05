@@ -28,11 +28,19 @@ class Settings(BaseSettings):
     CORS_ORIGIN_REGEX: str = ""
     TEST_DATABASE_URL: str = ""
     FRONTEND_URL: str = "https://modoup.vercel.app"
+    # Optional email delivery. Brevo is the preferred provider; Resend remains
+    # available for rollback when EMAIL_PROVIDER=resend. When the selected
+    # provider is not configured, email stays disabled and auth remains
+    # recovery-code only.
+    BREVO_API_KEY: str = ""
     RESEND_API_KEY: str = ""
     MAIL_FROM: str = ""
+    MAIL_FROM_NAME: str = "Modo Up"
+    EMAIL_PROVIDER: str = ""
     GOOGLE_CLIENT_ID: str
     GOOGLE_CLIENT_SECRET: str
     FORWARDED_ALLOW_IPS: str = ""
+    CLOUDFLARE_ORIGIN_SECRET: str = ""
 
     @property
     def cors_origin_regex(self) -> str | None:

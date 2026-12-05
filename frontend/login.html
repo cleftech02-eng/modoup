@@ -46,10 +46,10 @@
         <div>
           <div class="auth-field">
             <span class="auth-field__icon" data-icon="user"></span>
-            <label class="sr-only" for="login-email">Email address</label>
-            <input id="login-email" name="email" type="email" autocomplete="email" placeholder="Email Address" required />
+            <label class="sr-only" for="login-identifier">Username or email</label>
+            <input id="login-identifier" name="identifier" type="text" autocomplete="username" placeholder="Username or email" required />
           </div>
-          <div class="auth-error" data-error="email" role="alert"></div>
+          <div class="auth-error" data-error="identifier" role="alert"></div>
         </div>
 
         <div>
@@ -73,14 +73,6 @@
         </div>
 
         <button class="btn btn--brand btn--block" type="submit">Log in</button>
-
-        <p class="auth-note">
-          Didn't get the reset email? <a href="forgot-password.html">Resend the reset link</a>
-        </p>
-
-        <p class="auth-note" data-unverified hidden>
-          <a href="verify-email.html">Resend the verification email</a>
-        </p>
 
         <div class="auth-divider"><span>OR</span></div>
 

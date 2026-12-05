@@ -20,10 +20,13 @@ def test_signup_rejected_when_client_ip_unavailable(client, monkeypatch):
 
 
 def _signup(client, email):
+    username = f"user-{uuid.uuid4().hex[:12]}"
+
     return client.post(
         "/auth/signup",
         json={
             "full_name": "Tester",
+            "username": username,
             "email": email,
             "password": "Password123!",
         },

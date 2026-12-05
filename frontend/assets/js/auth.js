@@ -95,8 +95,8 @@ export async function requireUser() {
   return null;
 }
 
-export async function login(email, password, remember) {
-  const token = await authApi.login(email.trim().toLowerCase(), password);
+export async function login(identifier, password, remember) {
+  const token = await authApi.login(identifier.trim(), password);
 
   saveToken(token.access_token, remember);
 
@@ -113,12 +113,20 @@ export async function loginWithGoogle(idToken, remember) {
   return loadUser({ force: true });
 }
 
-export async function signup(fullName, email, password) {
-  return authApi.signup({
+export async function signup({ fullName, username, email, password }) {
+  const payload = {
     full_name: fullName.trim(),
-    email: email.trim().toLowerCase(),
+    username: username.trim().toLowerCase(),
     password,
-  });
+  };
+
+  const trimmedEmail = (email || "").trim();
+
+  if (trimmedEmail) {
+    payload.email = trimmedEmail.toLowerCase();
+  }
+
+  return authApi.signup(payload);
 }
 
 export async function logout() {

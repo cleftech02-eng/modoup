@@ -113,13 +113,6 @@ def phase_diagnostic(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Server-verified diagnostic attempt.
-
-    Passing skips the module's lessons (marked complete server-side) so a
-    student who already knows the material does not repeat it. Failing
-    returns the prompts of the missed questions so the client can target
-    retry at the specific weak objectives.
-    """
     from services.progress_service import award_xp, refresh_player_stats
 
     module = _module_or_404(db, module_id)

@@ -57,7 +57,7 @@ class UserSkill(Base):
         Index("ix_user_skills_user_technology", "user_id", "technology"),
     )
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True)
 
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"),

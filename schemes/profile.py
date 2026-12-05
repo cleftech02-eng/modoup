@@ -14,7 +14,8 @@ class ProfileUpdate(BaseModel):
 class ProfileOut(BaseModel):
     id: int
     full_name: str
-    email: str
+    username: str | None = None
+    email: str | None = None
     avatar: str | None = None
     level: int
     xp: int

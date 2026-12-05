@@ -64,8 +64,8 @@ function renderIdentity(currentUser, profile) {
     <div class="profile-banner__body">
       <h2>${escapeHtml(currentUser.full_name)}</h2>
       <p class="profile-banner__role">
-        ${escapeHtml(currentUser.email)} ·
-        ${currentUser.is_verified ? "Verified" : "Email not verified"}
+        ${escapeHtml(currentUser.username ? `@${currentUser.username}` : "No username")} · ${escapeHtml(currentUser.email || "No email on file")} ·
+        Active account
       </p>
       ${
         profile

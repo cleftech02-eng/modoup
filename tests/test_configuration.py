@@ -1,28 +1,6 @@
 """CORS origins and email links must come from configuration, not constants."""
 
 from config import get_settings
-from services.email_service import (
-    create_password_reset_link,
-    create_verification_link,
-)
-
-
-def test_email_links_use_the_configured_frontend_url(monkeypatch):
-    """Verification and reset links must open the frontend routes, not the API."""
-
-    monkeypatch.setattr(
-        get_settings(),
-        "FRONTEND_URL",
-        "https://app.modoup.example/",
-    )
-
-    assert create_verification_link("abc") == (
-        "https://app.modoup.example/verify-email.html?token=abc"
-    )
-    assert create_password_reset_link("xyz") == (
-        "https://app.modoup.example/reset-password.html?token=xyz"
-    )
-
 
 def test_cors_allows_a_configured_origin(client):
     response = client.options(

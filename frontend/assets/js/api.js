@@ -196,40 +196,6 @@ export const authApi = {
     return request("/auth/logout", { method: "POST" });
   },
 
-  verifyEmail(token) {
-    return request(`/auth/verify-email?token=${encodeURIComponent(token)}`, {
-      auth: false,
-    });
-  },
-
-  resendVerification(email) {
-    return request("/auth/resend-verification", {
-      method: "POST",
-      body: { email },
-      auth: false,
-    });
-  },
-
-  forgotPassword(email) {
-    return request("/auth/forgot-password", {
-      method: "POST",
-      body: { email },
-      auth: false,
-    });
-  },
-
-  resetPassword(token, newPassword, confirmPassword) {
-    return request("/auth/reset-password", {
-      method: "POST",
-      body: {
-        token,
-        new_password: newPassword,
-        confirm_password: confirmPassword,
-      },
-      auth: false,
-    });
-  },
-
   googleClientId() {
     return request("/auth/google/client-id", { auth: false });
   },
@@ -240,6 +206,22 @@ export const authApi = {
       body: { token: idToken },
       auth: false,
     });
+  },
+
+  recoveryReset(input) {
+    return request("/auth/recovery/reset", { method: "POST", body: input, auth: false });
+  },
+
+  rotateRecoveryCode(input) {
+    return request("/auth/recovery/code/rotate", { method: "POST", body: input });
+  },
+
+  requestEmailReset(input) {
+    return request("/auth/recovery/email/request", { method: "POST", body: input, auth: false });
+  },
+
+  confirmEmailReset(input) {
+    return request("/auth/recovery/email/confirm", { method: "POST", body: input, auth: false });
   },
 };
 
@@ -329,6 +311,14 @@ export const profileApi = {
     return request("/profile/me", options);
   },
 
+  notificationPreferences() {
+    return request("/profile/notifications");
+  },
+
+  updateNotificationPreferences(preferences) {
+    return request("/profile/notifications", { method: "PATCH", body: preferences });
+  },
+
   updateAvatar(avatar) {
     return request("/profile/me", { method: "PATCH", body: { avatar } });
   },
@@ -359,6 +349,14 @@ export const adminApi = {
 
   tracks() {
     return request("/admin/tracks");
+  },
+
+  issueRecovery(input) {
+    return request("/admin/recovery/issue", { method: "POST", body: input });
+  },
+
+  sendAnnouncement(input) {
+    return request("/admin/announcements", { method: "POST", body: input });
   },
 };
 

@@ -15,8 +15,8 @@
         } catch (e) {}
       })();
     </script>
-    <title>Verify your email · MODO UP</title>
-    <meta name="description" content="Verify the email address on your MODO UP account." />
+    <title>Email verification · MODO UP</title>
+    <meta name="description" content="Email verification is no longer required for MODO UP accounts." />
     <link rel="icon" href="assets/img/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,15 +32,22 @@
     <aside class="auth-story" data-auth-story></aside>
 
     <section class="auth-panel">
-      <!-- The module replaces this card with a verifying spinner, then with the
-           success or failure state and, when relevant, the resend form. -->
       <div class="auth-card" data-card>
-        <p class="auth-note">Checking your verification link...</p>
+        <a class="auth-card__brand" href="index.html">
+          <img class="auth-brand__mark" src="assets/img/logo.png" alt="" width="397" height="353" />
+          <span>Modo Up</span>
+        </a>
+
+        <h1 class="auth-card__title">Email verification not required</h1>
+        <p class="auth-card__sub">
+          MODO UP accounts no longer require email verification. You can log in directly.
+        </p>
+
+        <a class="btn btn--brand btn--block" href="login.html">Go to log in</a>
       </div>
     </section>
 
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
-    <script type="module" src="assets/js/pages/auth-verify.js"></script>
   </body>
 </html>

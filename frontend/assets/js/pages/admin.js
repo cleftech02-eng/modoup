@@ -106,7 +106,7 @@ function renderStudents(result) {
       <tr>
         <td class="muted">${student.id}</td>
         <td class="admin-table__name">${escapeHtml(student.full_name)}</td>
-        <td class="muted">${escapeHtml(student.email)}</td>
+        <td class="muted">${escapeHtml(student.email || "-")}</td>
         <td>${formatNumber(student.level)}</td>
         <td>${formatNumber(student.xp)}</td>
         <td>${formatNumber(student.completed_lessons)}</td>
@@ -155,4 +155,74 @@ function renderTracks(result) {
       </div>`,
     )
     .join("");
+}
+
+const recoveryButton = document.querySelector("[data-recovery-submit]");
+
+if (recoveryButton) {
+  recoveryButton.addEventListener("click", async () => {
+    const resultSlot = document.querySelector("[data-recovery-result]");
+
+    const payload = {
+      identifier: document.querySelector("[data-recovery-identifier]").value.trim(),
+      verification_method: document.querySelector("[data-recovery-method]").value.trim(),
+      reason: document.querySelector("[data-recovery-reason]").value.trim(),
+      verification_confirmed: Boolean(document.querySelector("[data-recovery-confirm]")?.checked),
+      verification_notes: document.querySelector("[data-recovery-notes]").value.trim() || null,
+    };
+
+    if (!payload.identifier || !payload.verification_method || !payload.reason) {
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = "Identifier, verification method and reason are required.";
+      }
+
+      return;
+    }
+
+    try {
+      const result = await adminApi.issueRecovery(payload);
+
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = `${result.message}\nAudit #${result.audit_id}\nNew code: ${result.recovery_code}`;
+      }
+    } catch (error) {
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = errorMessage(error);
+      }
+    }
+  });
+}
+
+const announcementButton = document.querySelector("[data-announcement-submit]");
+
+if (announcementButton) {
+  announcementButton.addEventListener("click", async () => {
+    const resultSlot = document.querySelector("[data-announcement-result]");
+    const subject = document.querySelector("[data-announcement-subject]").value.trim();
+    const content = document.querySelector("[data-announcement-content]").value.trim();
+
+    if (!subject || !content) {
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = "Subject and message are required.";
+      }
+      return;
+    }
+
+    try {
+      const result = await adminApi.sendAnnouncement({ subject, content });
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = `Sent to ${result.sent} of ${result.eligible} eligible learners.`;
+      }
+    } catch (error) {
+      if (resultSlot) {
+        resultSlot.hidden = false;
+        resultSlot.textContent = errorMessage(error);
+      }
+    }
+  });
 }

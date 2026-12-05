@@ -111,7 +111,11 @@ def phase_completed(db: Session, user_id: int, module: TrackModule) -> bool:
     exam = module_exam(db, module.id)
     project = module_project(db, module.id)
 
-    exam_ok = exam is None or exam_passed(db, user_id, module.id)
+    # A phase is complete only when its examination (if one exists) has been
+    # passed.  A missing examination is treated as not passed so that unlock
+    # and completion share one definition; the missing configuration is reported
+    # separately by ``phase_unlock_reason``.
+    exam_ok = exam is not None and exam_passed(db, user_id, module.id)
     project_ok = project is None or project_submission(db, user_id, module.id) is not None
 
     return exam_ok and project_ok
@@ -134,6 +138,10 @@ def phase_unlock_reason(
         return None
 
     previous = modules[position - 1]
+
+    previous_exam = module_exam(db, previous.id)
+    if previous_exam is None:
+        return "phase_exam_missing"
 
     if exam_passed(db, user_id, previous.id) and (
         module_project(db, previous.id) is None

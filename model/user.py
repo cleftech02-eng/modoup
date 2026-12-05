@@ -38,9 +38,60 @@ class User(Base):
 
     full_name: Mapped[str] = mapped_column(String(100))
 
-    email: Mapped[str] = mapped_column(
+    # Required for every account created through the API. Nullable at the
+    # database level only so accounts that predate usernames stay valid; the
+    # migration backfills them. Stored lowercase so login is unambiguous.
+    username: Mapped[str | None] = mapped_column(
+        String(32),
+        unique=True,
+        index=True,
+        nullable=True,
+    )
+
+    # Email is optional: learners can register with just a username.
+    email: Mapped[str | None] = mapped_column(
         String(150),
         unique=True,
+        index=True,
+        nullable=True,
+    )
+
+    # Optional communication preferences. These default to false so existing
+    # and new accounts are not silently subscribed to non-essential email.
+    notify_lesson_completion: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    notify_achievements: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    notify_milestones: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    notify_reminders: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    subscribe_announcements: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+    email_unsubscribe_token: Mapped[str | None] = mapped_column(
+        String(64),
+        unique=True,
+        nullable=True,
         index=True,
     )
 
@@ -61,6 +112,16 @@ class User(Base):
     is_admin: Mapped[bool] = mapped_column(
         Boolean,
         default=False,
+        nullable=False,
+    )
+
+    # Bumped after a password recovery so every token issued earlier stops
+    # working. Tokens carry this value in their "ver" claim; older tokens
+    # without the claim are treated as version 0.
+    token_version: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default="0",
         nullable=False,
     )
 
@@ -160,3 +221,22 @@ class User(Base):
         cascade="all, delete-orphan",
         order_by="UserSkill.technology",
     )
+
+    recovery_code = relationship(
+        "RecoveryCode",
+        back_populates="user",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def has_email(self) -> bool:
+        """Whether an email address is on file (it is optional)."""
+
+        return bool(self.email)
+
+    @property
+    def has_recovery_code(self) -> bool:
+        """Whether a recovery code is stored. The code itself is never read out."""
+
+        return self.recovery_code is not None

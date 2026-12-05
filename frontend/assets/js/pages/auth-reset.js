@@ -1,10 +1,9 @@
-import { authApi, errorMessage } from "../api.js";
+import { errorMessage } from "../api.js";
 import { mountAuthStory } from "../auth-shell.js";
+import { authApi } from "../api.js";
 import {
   clearFieldErrors,
   hydrateIcons,
-  icon,
-  queryParam,
   setBusy,
   setFieldError,
   showAlert,
@@ -14,94 +13,68 @@ import { validateReset } from "../validation.js";
 
 mountAuthStory({
   highlight: "next move.",
-  text: "Choose a new password. The link you followed can only be used once.",
+  text: "Set a new password and get back to learning.",
 });
 
 hydrateIcons();
 
 document.querySelectorAll("[data-password-toggle]").forEach(wirePasswordToggle);
 
-const token = queryParam("token");
 const form = document.querySelector("[data-reset-form]");
 const alertSlot = document.querySelector("[data-alert]");
-const card = document.querySelector("[data-card]");
+const tokenInput = form.querySelector('input[name="token"]');
 
-function showStatus({ kind, title, text, action }) {
-  card.innerHTML = `
-    <div class="auth-status${kind === "error" ? " auth-status--error" : ""}">
-      <span class="auth-status__icon">${icon(kind === "error" ? "close" : "check")}</span>
-      <h2>${title}</h2>
-      <p>${text}</p>
-      <a class="btn ${kind === "error" ? "btn--ghost" : "btn--brand"} btn--block" href="${action.href}">
-        ${action.label}
-      </a>
-    </div>
-  `;
-}
+const params = new URLSearchParams(window.location.search);
 
-if (!token) {
-  showStatus({
-    kind: "error",
-    title: "This link is incomplete",
-    text: "Open the reset link from your email again, or request a new one.",
-    action: { href: "forgot-password.html", label: "Request a new link" },
-  });
-} else {
-  form.hidden = false;
+if (params.get("token")) tokenInput.value = params.get("token");
 
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
 
-    clearFieldErrors(form);
-    showAlert(alertSlot, "");
+  clearFieldErrors(form);
+  showAlert(alertSlot, "");
 
-    const data = {
-      password: form.password.value,
-      confirmPassword: form.confirm_password.value,
-    };
+  const data = {
+    password: form.password.value,
+    confirmPassword: form.confirm_password.value,
+  };
 
-    const errors = validateReset(data);
+  const errors = validateReset(data);
 
-    if (Object.keys(errors).length) {
-      Object.entries(errors).forEach(([field, message]) =>
-        setFieldError(form, field, message),
-      );
+  if (Object.keys(errors).length) {
+    Object.entries(errors).forEach(([field, message]) =>
+      setFieldError(form, field, message),
+    );
 
-      return;
-    }
+    return;
+  }
 
-    const button = form.querySelector('button[type="submit"]');
+  const token = tokenInput.value.trim();
 
-    setBusy(button, true, "Updating...");
+  if (!token) {
+    showAlert(alertSlot, "Missing or invalid reset token.", "error");
+    return;
+  }
 
-    try {
-      const result = await authApi.resetPassword(
-        token,
-        data.password,
-        data.confirmPassword,
-      );
+  const button = form.querySelector('button[type="submit"]');
 
-      showStatus({
-        kind: "success",
-        title: "Password updated",
-        text: result.message,
-        action: { href: "login.html", label: "Log in with your new password" },
-      });
-    } catch (error) {
-      if (error.status === 400) {
-        showStatus({
-          kind: "error",
-          title: "This link cannot be used",
-          text: errorMessage(error),
-          action: { href: "forgot-password.html", label: "Request a new link" },
-        });
-      } else if (error.status === 422) {
-        showAlert(alertSlot, errorMessage(error), "error");
-      } else {
-        showAlert(alertSlot, errorMessage(error), "error");
-      }
-    } finally {
-      setBusy(button, false);
-    }
-  });
-}
+  setBusy(button, true, "Updating...");
+
+  try {
+    await authApi.confirmEmailReset({
+      token,
+      new_password: data.password,
+      confirm_password: data.confirmPassword,
+    });
+
+    showAlert(alertSlot, "Password updated. You can now log in.", "success");
+
+    setTimeout(() => {
+      window.location.replace("login.html");
+    }, 1200);
+  } catch (error) {
+    showAlert(alertSlot, errorMessage(error) || "Invalid or expired reset token.", "error");
+  } finally {
+    setBusy(button, false);
+  }
+});

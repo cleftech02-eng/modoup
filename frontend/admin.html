@@ -80,6 +80,54 @@
               </div>
             </section>
 
+            <section class="card" aria-labelledby="admin-recovery-title">
+              <div class="card__head">
+                <h2 id="admin-recovery-title">Assisted account recovery</h2>
+              </div>
+              <p class="small muted">
+                For learners who lost their recovery code. Requires in-person or
+                verified identity checks. The new code is shown once.
+              </p>
+              <p class="small" style="color:#b91c1c;font-weight:600">
+                WARNING: Complete the identity-verification procedure before
+                issuing a code. This records administrator attestation only; it
+                does not independently verify identity.
+              </p>
+              <div class="auth-field" style="margin:.4rem 0">
+                <input type="text" data-recovery-identifier placeholder="Username or email" />
+              </div>
+              <div class="auth-field" style="margin:.4rem 0">
+                <input type="text" data-recovery-method placeholder="Verification method (e.g. in_person_id_check)" />
+              </div>
+              <div class="auth-field" style="margin:.4rem 0">
+                <textarea data-recovery-reason placeholder="Reason (required)" rows="2"></textarea>
+              </div>
+              <div class="auth-field" style="margin:.4rem 0">
+                <textarea data-recovery-notes placeholder="Verification notes (optional)" rows="2"></textarea>
+              </div>
+              <label class="small" style="display:flex;gap:.4rem;align-items:center;margin:.4rem 0">
+                <input type="checkbox" data-recovery-confirm />
+                I confirm the required identity-verification procedure was completed.
+              </label>
+              <button class="btn btn--brand btn--sm" type="button" data-recovery-submit>Issue recovery code</button>
+              <div class="alert alert--info" data-recovery-result hidden></div>
+            </section>
+
+            <section class="card" aria-labelledby="admin-announcements-title">
+              <div class="card__head">
+                <h2 id="admin-announcements-title">Platform announcements</h2>
+              </div>
+              <p class="small muted">Sent only to learners who opted in.</p>
+              <div class="auth-field" style="margin:.4rem 0">
+                <input type="text" data-announcement-subject placeholder="Subject" />
+              </div>
+              <div class="auth-field" style="margin:.4rem 0">
+                <textarea data-announcement-content placeholder="Message" rows="4"></textarea>
+              </div>
+              <button class="btn btn--brand btn--sm" type="button" data-announcement-submit>Send announcement</button>
+              <div class="alert alert--info" data-announcement-result hidden></div>
+            </section>
+
             <section class="card" aria-labelledby="admin-tracks-title">
               <div class="card__head">
                 <h2 id="admin-tracks-title">Learning tracks</h2>

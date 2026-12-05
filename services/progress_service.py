@@ -235,6 +235,7 @@ def get_dashboard(db: Session, user: User) -> dict:
     return {
         "id": user.id,
         "full_name": user.full_name,
+        "username": user.username,
         "email": user.email,
         "level": progress["level"],
         "xp": progress["xp"],

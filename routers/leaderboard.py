@@ -12,7 +12,6 @@ from services.leaderboard import (
 
 router = APIRouter(prefix="/leaderboard", tags=["Leaderboard"])
 
-
 def _entry(user: User, rank: int) -> LeaderboardEntry:
     return LeaderboardEntry(
         rank=rank,

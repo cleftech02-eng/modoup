@@ -148,6 +148,7 @@ def complete_lesson(
         message=f"{current_user.full_name} completed '{lesson.title}'",
     ))
 
+    previous_level = current_user.level
 
     if lesson.xp_reward > 0:
         award_xp(
@@ -158,7 +159,7 @@ def complete_lesson(
             source_id=lesson.id,
         )
     refresh_player_stats(db, current_user.id)
-    badge_service.evaluate_and_award(db, current_user)
+    awarded_badges = badge_service.evaluate_and_award(db, current_user)
     # Keep the stored technology skills in step with the lesson just finished.
     skill_service.refresh_skills(db, current_user.id)
 
@@ -167,6 +168,23 @@ def complete_lesson(
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=400, detail="Lesson already completed")
+
+    db.refresh(current_user)
+
+    # Optional learning emails must never break lesson completion.
+    try:
+        from services import communication_service
+
+        if current_user.notify_lesson_completion:
+            communication_service.send_lesson_completed_email(
+                current_user, lesson.title, lesson.xp_reward or 0
+            )
+        if awarded_badges:
+            communication_service.send_achievement_emails(current_user, awarded_badges)
+        if current_user.level and current_user.level > previous_level:
+            communication_service.send_milestone_email(current_user, current_user.level)
+    except Exception:  # noqa: BLE001
+        pass
 
     progress = get_progress(db, current_user.id)
     return CompleteOut(message="Lesson completed!", **progress)
@@ -178,7 +196,7 @@ def lesson_detail(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """The lesson with its ordered, typed learning activities."""
+    
     lesson, state = learning_service.lesson_access(db, current_user, lesson_id)
     requirements = learning_service.lesson_requirements(
         db, current_user.id, lesson
@@ -250,7 +268,7 @@ def lesson_progress(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """This student's progress through the lesson."""
+
     lesson, state = learning_service.lesson_access(db, current_user, lesson_id)
 
     return learning_service.lesson_progress(db, current_user, lesson, state)
@@ -308,7 +326,7 @@ def submit_exercise(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Store practical work for an exercise. Submitted code is never executed."""
+    
     lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
     exercise = exercise_service.exercise_for_lesson(
         db, lesson.id, exercise_id
@@ -338,7 +356,7 @@ def get_lesson_draft(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Return this student's saved workspace draft, if any."""
+    
 
     lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
 
@@ -364,13 +382,7 @@ def save_lesson_draft(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Autosave (or update) the student's workspace draft.
-
-    Conflict detection: if the client sends ``base_version`` and it is older
-    than the server's current version, the request is rejected with 409 and the
-    server draft so the client can offer recovery instead of overwriting.
-    """
-
+    
     lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
 
     draft = (

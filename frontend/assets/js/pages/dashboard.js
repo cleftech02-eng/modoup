@@ -267,7 +267,7 @@ function renderRecommended(lessonsResult, realms, map) {
       });
 
       return `
-      <a class="course-card" href="lesson.html?id=${lesson.id}">
+      <a class="course-card" href="lesson.html?id=${encodeURIComponent(String(lesson.id))}">
         <span class="course-card__xp">${formatNumber(lesson.xp_reward)} XP</span>
         ${courseArt({
           title: lesson.title,

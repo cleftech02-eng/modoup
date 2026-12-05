@@ -2,10 +2,10 @@ import { errorMessage } from "../api.js";
 import { mountAuthStory, redirectIfSignedIn } from "../auth-shell.js";
 import { signup } from "../auth.js";
 import { mountGoogleButton } from "../google.js";
-import { mountResendPanel } from "../resend.js";
 import {
   GOOGLE_MARK,
   clearFieldErrors,
+  escapeHtml,
   hydrateIcons,
   icon,
   setBusy,
@@ -44,30 +44,51 @@ redirectIfSignedIn().then((signedIn) => {
   });
 });
 
-function showSuccess({ email, emailSent }) {
+function showSuccess({ email, recoveryCode }) {
   form.hidden = true;
   successPanel.hidden = false;
 
+  const emailLine = email
+    ? `Your account for <strong>${escapeHtml(email)}</strong> is ready.`
+    : "Your account is ready.";
+
+  const recoveryBlock = recoveryCode
+    ? `
+      <div class="auth-status__code">
+        <p class="auth-note" style="text-align:left">
+          Save this recovery code somewhere safe. It is shown only once and is
+          the only way to reset your password without an email.
+        </p>
+        <div class="auth-field" style="margin:.6rem 0">
+          <input type="text" readonly value="${escapeHtml(recoveryCode)}" />
+        </div>
+        <button class="btn btn--ghost btn--block" type="button" data-copy-code>Copy code</button>
+      </div>
+    `
+    : "";
+
   successPanel.innerHTML = `
     <div class="auth-status">
-      <span class="auth-status__icon">${icon("mail")}</span>
-      <h2>${emailSent ? "Check your inbox" : "Account created"}</h2>
-      <p>
-        ${
-          emailSent
-            ? `We sent a verification link to <strong>${email}</strong>. Open it to activate your account, then log in.`
-            : `Your account for <strong>${email}</strong> is ready, but the verification email could not be sent. Use the button below to try again.`
-        }
-      </p>
-      <a class="btn btn--ghost btn--block" href="login.html">Go to log in</a>
+      <span class="auth-status__icon">${icon("check")}</span>
+      <h2>Account created</h2>
+      <p>${emailLine} You can now log in.</p>
+      ${recoveryBlock}
+      <a class="btn btn--brand btn--block" href="login.html">Go to log in</a>
     </div>
-    <div data-resend></div>
   `;
 
-  mountResendPanel({
-    container: successPanel.querySelector("[data-resend]"),
-    email,
-  });
+  const copyButton = successPanel.querySelector("[data-copy-code]");
+
+  if (copyButton) {
+    copyButton.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(recoveryCode);
+        copyButton.textContent = "Copied";
+      } catch {
+        copyButton.textContent = "Copy failed";
+      }
+    });
+  }
 }
 
 form.addEventListener("submit", async (event) => {
@@ -78,6 +99,7 @@ form.addEventListener("submit", async (event) => {
 
   const data = {
     fullName: form.full_name.value,
+    username: form.username.value,
     email: form.email.value,
     password: form.password.value,
     confirmPassword: form.confirm_password.value,
@@ -102,13 +124,16 @@ form.addEventListener("submit", async (event) => {
   setBusy(button, true, "Creating account...");
 
   try {
-    // Registration does not sign the user in: the backend requires a verified
-    // email before login, so the UI never fakes a session here.
-    const result = await signup(data.fullName, data.email, data.password);
+    const result = await signup({
+      fullName: data.fullName,
+      username: data.username,
+      email: data.email,
+      password: data.password,
+    });
 
     showSuccess({
-      email: data.email.trim().toLowerCase(),
-      emailSent: result.email_sent,
+      email: (data.email || "").trim().toLowerCase(),
+      recoveryCode: result && result.recovery_code,
     });
   } catch (error) {
     if (error.status === 400) {
