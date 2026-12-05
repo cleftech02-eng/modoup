@@ -155,20 +155,33 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
         from services import email_verification as ev_service
         from services import email_service
         from services.email_templates import verification_email
+        from services.link_request_limits import release_link_request, reserve_link_request
 
-        token = ev_service.issue_email_verification(db, new_user)
-        link = ev_service.build_verification_link(token)
-        message = verification_email(new_user.full_name, link)
-        email_service.send_email(
-            to=new_user.email,
-            subject=message["subject"],
-            text=message["text"],
-            html=message["html"],
-            event_type="email_verification",
-            recipient_ref=str(new_user.id),
-        )
+        allowed, _ = reserve_link_request(db, "email_verification", new_user.email)
+        if not allowed:
+            logger.warning("verification_email_link_request_cooldown user_id=%s", new_user.id)
+        else:
+            token = ev_service.issue_email_verification(db, new_user)
+            link = ev_service.build_verification_link(token)
+            message = verification_email(new_user.full_name, link)
+            result = email_service.send_email(
+                to=new_user.email,
+                subject=message["subject"],
+                text=message["text"],
+                html=message["html"],
+                event_type="email_verification",
+                recipient_ref=str(new_user.id),
+            )
+
+            if not result:
+                release_link_request(db, "email_verification", new_user.email)
+                logger.warning(
+                    "verification_email_delivery_failed user_id=%s error=%s",
+                    new_user.id,
+                    getattr(result, "error", None),
+                )
     except Exception:  # noqa: BLE001
-        pass
+        logger.warning("verification_email_delivery_exception user_id=%s", new_user.id)
 
     # Platform welcome email is optional and must never block registration.
     try:

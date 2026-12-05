@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     # provider is not configured, email stays disabled and auth remains
     # recovery-code only.
     BREVO_API_KEY: str = ""
+    BREVO_WEBHOOK_SECRET: str = ""
     RESEND_API_KEY: str = ""
     MAIL_FROM: str = ""
     MAIL_FROM_NAME: str = "Modo Up"

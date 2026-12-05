@@ -196,11 +196,29 @@ function showSuccess({ email }) {
   const resend = successPanel.querySelector("[data-resend-verification]");
   if (resend) {
     resend.addEventListener("click", async () => {
+      resend.disabled = true;
       try {
-        await authApi.resendVerification({ email });
-        resend.textContent = "Verification link sent";
+        const result = await authApi.resendVerification({ email });
+        const message = result && result.message ? result.message : "Verification link sent";
+        resend.textContent = message;
+        if (/too many/i.test(message)) {
+          // The backend remains authoritative; this only improves usability.
+          window.setTimeout(() => {
+            resend.disabled = false;
+            resend.textContent = "Resend verification link";
+          }, 60000);
+        } else {
+          window.setTimeout(() => {
+            resend.disabled = false;
+            resend.textContent = "Resend verification link";
+          }, 5000);
+        }
       } catch {
         resend.textContent = "Could not resend";
+        window.setTimeout(() => {
+          resend.disabled = false;
+          resend.textContent = "Resend verification link";
+        }, 5000);
       }
     });
   }

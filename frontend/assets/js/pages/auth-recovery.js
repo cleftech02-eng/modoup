@@ -33,61 +33,25 @@ form.addEventListener("submit", async (event) => {
   clearFieldErrors(form);
   showAlert(alertSlot, "");
 
-  const data = {
-    identifier: form.identifier.value,
-    recovery_code: form.recovery_code.value,
-    new_password: form.new_password.value,
-    confirm_password: form.confirm_password.value,
-  };
+  const email = (form.identifier && form.identifier.value || "").trim();
 
-  const errors = {};
-
-  if (!data.identifier.trim()) {
-    errors.identifier = "Enter your username or email.";
-  }
-
-  if (!data.recovery_code.trim()) {
-    errors.recovery_code = "Enter your recovery code.";
-  }
-
-  const problems = passwordProblems(data.new_password);
-
-  if (problems.length) errors.new_password = problems.join(" ");
-
-  if (data.new_password !== data.confirm_password) {
-    errors.confirm_password = "The passwords do not match.";
-  }
-
-  if (Object.keys(errors).length) {
-    Object.entries(errors).forEach(([field, message]) =>
-      setFieldError(form, field, message),
-    );
-
+  if (!email) {
+    setFieldError(form, "identifier", "Enter your email address.");
     return;
   }
 
   const button = form.querySelector('button[type="submit"]');
 
-  setBusy(button, true, "Resetting...");
+  setBusy(button, true, "Sending...");
 
   try {
-    await authApi.recoveryReset({
-      identifier: data.identifier.trim(),
-      recovery_code: data.recovery_code.trim(),
-      new_password: data.new_password,
-      confirm_password: data.confirm_password,
-    });
-
-    showAlert(alertSlot, "Password updated. You can now log in.", "success");
-
-    setTimeout(() => {
-      window.location.replace("login.html");
-    }, 1200);
+    const result = await authApi.requestEmailReset({ identifier: email });
+    showAlert(alertSlot, (result && result.message) || "If the account exists, a reset link has been sent.", "info");
   } catch (error) {
-    if (error.status === 429) {
-      showAlert(alertSlot, "Too many attempts. Please wait before trying again.", "error");
+    if (error && error.status === 429) {
+      showAlert(alertSlot, "Too many password reset requests. Please try again later.", "error");
     } else {
-      showAlert(alertSlot, errorMessage(error) || "Invalid recovery code or account.", "error");
+      showAlert(alertSlot, errorMessage(error) || "Could not request a reset link.", "error");
     }
   } finally {
     setBusy(button, false);

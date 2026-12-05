@@ -8,22 +8,26 @@ from services import recovery_service
 
 def _signup(client, username=None, email=None, password="Password123!"):
     username = username or f"user-{uuid.uuid4().hex[:12]}"
+    email = email or f"{username}-{uuid.uuid4().hex[:8]}@example.com"
 
-    payload = {"full_name": "Tester", "username": username, "password": password}
+    payload = {
+        "full_name": "Tester",
+        "username": username,
+        "email": email,
+        "password": password,
+        "confirm_password": password,
+    }
 
-    if email is not None:
-        payload["email"] = email
-
-    return client.post("/auth/signup", json=payload), username
+    return client.post("/auth/signup", json=payload), username, email
 
 
 def test_duplicate_username_case_insensitive(client):
     base = f"dupcase-{uuid.uuid4().hex[:12]}"
 
-    first, _ = _signup(client, username=base)
+    first, _, _ = _signup(client, username=base)
     assert first.status_code == 201
 
-    second, _ = _signup(client, username=base.upper())
+    second, _, _ = _signup(client, username=base.upper())
 
     assert second.status_code == 400
 
@@ -31,21 +35,38 @@ def test_duplicate_username_case_insensitive(client):
 def test_duplicate_email_case_insensitive(client):
     email = f"dupcase-{uuid.uuid4().hex}@example.com"
 
-    first, _ = _signup(client, email=email)
+    first, _, _ = _signup(client, email=email)
     assert first.status_code == 201
 
-    second, _ = _signup(client, email=email.upper())
+    second, _, _ = _signup(client, email=email.upper())
 
     assert second.status_code == 400
 
 
-def test_token_version_revocation_after_recovery(client):
+def test_token_version_revocation_after_recovery(client, db_session):
+    from auth.password import hash_password
+    from model import User
+    from services import recovery_service
+
     username = f"rev-{uuid.uuid4().hex[:12]}"
     password = "Password123!"
 
-    response, _ = _signup(client, username=username, password=password)
-    assert response.status_code == 201
-    code = response.json()["recovery_code"]
+    user = User(
+        full_name="Tester",
+        username=username,
+        email=f"{username}@example.com",
+        password_hash=hash_password(password),
+        is_verified=True,
+        auth_provider="local",
+        hp=100,
+        level=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    code = recovery_service.issue_recovery_code(db_session, user)
+    db_session.commit()
 
     login = client.post(
         "/auth/login", data={"username": username, "password": password}
@@ -73,13 +94,30 @@ def test_token_version_revocation_after_recovery(client):
     assert me.status_code == 401
 
 
-def test_concurrent_recovery_consumption(client):
+def test_concurrent_recovery_consumption(client, db_session):
+    from auth.password import hash_password
+    from model import User
+    from services import recovery_service
+
     username = f"conc-{uuid.uuid4().hex[:12]}"
     password = "Password123!"
 
-    response, _ = _signup(client, username=username, password=password)
-    assert response.status_code == 201
-    code = response.json()["recovery_code"]
+    user = User(
+        full_name="Tester",
+        username=username,
+        email=f"{username}@example.com",
+        password_hash=hash_password(password),
+        is_verified=True,
+        auth_provider="local",
+        hp=100,
+        level=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    code = recovery_service.issue_recovery_code(db_session, user)
+    db_session.commit()
 
     new_password = "NewPassword456!"
 
@@ -109,15 +147,35 @@ def test_concurrent_recovery_consumption(client):
     assert statuses == [200, 400]
 
 
-def test_recovery_code_not_in_me_response(client):
+def test_recovery_code_not_in_me_response(client, db_session):
     username = f"nome-{uuid.uuid4().hex[:12]}"
 
-    response, _ = _signup(client, username=username)
-    assert response.status_code == 201
+    from auth.password import hash_password
+    from model import User
+    from services import recovery_service
+
+    password = "Password123!"
+
+    user = User(
+        full_name="Tester",
+        username=username,
+        email=f"{username}@example.com",
+        password_hash=hash_password(password),
+        is_verified=True,
+        auth_provider="local",
+        hp=100,
+        level=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    recovery_service.issue_recovery_code(db_session, user)
+    db_session.commit()
 
     login = client.post(
         "/auth/login",
-        data={"username": username, "password": "Password123!"},
+        data={"username": username, "password": password},
     )
 
     token = login.json()["access_token"]
@@ -131,16 +189,34 @@ def test_recovery_code_not_in_me_response(client):
     assert body["has_recovery_code"] is True
 
 
-def test_ensure_recovery_code_does_not_replace(client):
-    username = f"ens-{uuid.uuid4().hex[:12]}"
+def test_ensure_recovery_code_does_not_replace(client, db_session):
+    from auth.password import hash_password
+    from model import User
+    from services import recovery_service
 
-    response, _ = _signup(client, username=username)
-    assert response.status_code == 201
-    original_code = response.json()["recovery_code"]
+    username = f"ens-{uuid.uuid4().hex[:12]}"
+    password = "Password123!"
+
+    user = User(
+        full_name="Tester",
+        username=username,
+        email=f"{username}@example.com",
+        password_hash=hash_password(password),
+        is_verified=True,
+        auth_provider="local",
+        hp=100,
+        level=1,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+
+    recovery_service.issue_recovery_code(db_session, user)
+    db_session.commit()
 
     login = client.post(
         "/auth/login",
-        data={"username": username, "password": "Password123!"},
+        data={"username": username, "password": password},
     )
 
     token = login.json()["access_token"]
@@ -360,15 +436,29 @@ def test_profile_handles_null_email_and_username(client, db_session):
     assert body["full_name"] == "No Email"
 
 
-def test_case_insensitive_email_login(client):
-    email = f"MixedCase-{uuid.uuid4().hex}@Example.COM"
+def test_case_insensitive_email_login(client, db_session):
+    from auth.password import hash_password
+    from model import User
 
-    response, username = _signup(client, email=email)
-    assert response.status_code == 201
+    email = f"MixedCase-{uuid.uuid4().hex}@Example.COM"
+    password = "Password123!"
+
+    user = User(
+        full_name="Tester",
+        username=f"mixed-{uuid.uuid4().hex[:8]}",
+        email=email,
+        password_hash=hash_password(password),
+        is_verified=True,
+        auth_provider="local",
+        hp=100,
+        level=1,
+    )
+    db_session.add(user)
+    db_session.commit()
 
     login = client.post(
         "/auth/login",
-        data={"username": email.lower(), "password": "Password123!"},
+        data={"username": email.lower(), "password": password},
     )
 
     assert login.status_code == 200

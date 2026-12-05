@@ -14,6 +14,7 @@ from routers import (
     leaderboard,
     learning_track,
     email,
+    email_delivery,
     lesson,
     profile,
     project,
@@ -87,6 +88,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(realm.router)
 app.include_router(email.router)
+app.include_router(email_delivery.router)
 app.include_router(lesson.router)
 app.include_router(profile.router)
 app.include_router(activity.router)

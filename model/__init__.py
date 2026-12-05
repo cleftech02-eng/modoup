@@ -13,6 +13,7 @@ from .email_send_limit import EmailSendLimit
 from .password_reset import PasswordReset
 from .recovery_code import RecoveryCode
 from .recovery_audit import RecoveryAudit
+from .email_delivery import EmailDeliveryEvent
 from .revoked_token import RevokedToken
 from .learning import (
     CONTENT_STATUSES,
