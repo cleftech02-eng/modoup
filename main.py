@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from config import get_settings
+from config import check_proxy_configuration, get_settings
 from routers import (
     achievement,
     activity,
@@ -20,6 +20,8 @@ from routers import (
 )
 logger = logging.getLogger(__name__)
 settings = get_settings()
+
+check_proxy_configuration(settings)
 
 logger.info(
     "Modo Up API starting: environment=%s algorithm=%s token_expiry_minutes=%s",

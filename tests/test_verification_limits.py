@@ -1,10 +1,11 @@
 """Registration, verification links and the five-send resend limit.
 
-The SMTP call is replaced by a capture list in every test: no test talks to a
-mail provider, and the exact message the app would have sent is inspectable.
+The mail-provider call is replaced by a capture list in every test: no test
+talks to a provider, and the exact message the app would have sent is inspectable.
 """
 
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -272,3 +273,23 @@ def test_resend_rotates_the_token_so_the_old_link_dies(
 
     assert client.get(f"/auth/verify-email?token={first_token}").status_code == 400
     assert client.get(f"/auth/verify-email?token={second_token}").status_code == 200
+
+
+def test_signup_reports_false_when_verification_email_fails(client, monkeypatch):
+    monkeypatch.setattr(
+        verification_service,
+        "deliver_verification",
+        lambda db, user, token: False,
+    )
+
+    response = client.post(
+        "/auth/signup",
+        json={
+            "full_name": "Failure Tester",
+            "email": f"fail-{uuid.uuid4().hex}@example.com",
+            "password": "Password123!",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["email_sent"] is False

@@ -3,6 +3,9 @@ from sqlalchemy.orm import Session
 from auth.dependencies import get_current_user
 from database import get_db
 from model import (
+    Activity,
+    Lesson,
+    LessonCompletion,
     QuizAttempt,
     QuizAttemptAnswer,
     QuizOption,
@@ -17,6 +20,7 @@ from schemes.exam import (
     ExamResultOut,
     PhaseStatusOut,
 )
+from schemes.learning import CourseMasteryOut, DiagnosticResultOut
 from schemes.quiz import QuizOut, QuizSubmitIn
 from services import badge_service, phase_service, quiz_service, track_service
 
@@ -89,6 +93,89 @@ def track_phases(
 
     return phase_service.phase_status(db, current_user.id, track)
 
+
+@router.get("/{module_id}/mastery", response_model=CourseMasteryOut)
+def phase_mastery(
+    module_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Course (module) proficiency score and level for this student."""
+    module = _module_or_404(db, module_id)
+
+    return phase_service.course_mastery(db, current_user.id, module)
+
+
+@router.post("/{module_id}/diagnostic", response_model=DiagnosticResultOut)
+def phase_diagnostic(
+    module_id: int,
+    data: QuizSubmitIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Server-verified diagnostic attempt.
+
+    Passing skips the module's lessons (marked complete server-side) so a
+    student who already knows the material does not repeat it. Failing
+    returns the prompts of the missed questions so the client can target
+    retry at the specific weak objectives.
+    """
+    from services.progress_service import award_xp, refresh_player_stats
+
+    module = _module_or_404(db, module_id)
+    exam = phase_service.module_exam(db, module.id)
+
+    if exam is None:
+        raise HTTPException(status_code=404, detail="Examination not found")
+
+    result = quiz_service.grade_quiz(db, current_user, exam, data.answers)
+
+    skipped: list[int] = []
+    weak: list[str] = []
+
+    questions = {q.id: q for q in exam.questions}
+    for row in result["results"]:
+        if not row["is_correct"]:
+            q = questions.get(row["question_id"])
+            if q is not None:
+                weak.append(q.prompt)
+
+    if result["passed"]:
+        from services.realm_service import completed_lesson_ids as _completed
+        done = _completed(db, current_user.id)
+        for lesson in phase_service.module_lessons(db, module.id):
+            if not lesson.is_published:
+                continue
+            if lesson.id in done:
+                continue
+            db.add(LessonCompletion(
+                user_id=current_user.id, lesson_id=lesson.id
+            ))
+            if lesson.xp_reward > 0:
+                award_xp(
+                    db,
+                    user_id=current_user.id,
+                    amount=lesson.xp_reward,
+                    source_type="lesson",
+                    source_id=lesson.id,
+                )
+            skipped.append(lesson.id)
+        db.flush()
+        refresh_player_stats(db, current_user.id)
+        from services import badge_service, skill_service
+        badge_service.evaluate_and_award(db, current_user)
+        skill_service.refresh_skills(db, current_user.id)
+
+    db.commit()
+
+    return DiagnosticResultOut(
+        module_id=module.id,
+        passed=result["passed"],
+        percentage=result["percentage"],
+        passing_score=exam.passing_score,
+        skipped_lesson_ids=skipped,
+        weak_objectives=weak,
+    )
 
 @router.get("/{module_id}", response_model=ExamAvailabilityOut)
 def phase_detail(

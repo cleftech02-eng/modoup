@@ -3,12 +3,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from auth.dependencies import get_current_user
 from database import get_db
-from model import Activity, Lesson, LessonCompletion, LessonContent, Realm, User
+from model import (
+    Activity,
+    Lesson,
+    LessonCompletion,
+    LessonContent,
+    LessonDraft,
+    Realm,
+    User,
+)
 from schemes.exercise import ExerciseSubmissionIn, ExerciseSubmissionOut
 from schemes.learning import (
     ContentProgressIn,
     ContentProgressOut,
     LessonDetailOut,
+    LessonDraftIn,
+    LessonDraftOut,
     LessonProgressOut,
 )
 from schemes.lesson import CompleteOut, LessonOut
@@ -320,3 +330,86 @@ def submit_exercise(
     out.xp_awarded = xp_awarded
 
     return out
+
+
+@router.get("/{lesson_id}/draft", response_model=LessonDraftOut)
+def get_lesson_draft(
+    lesson_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Return this student's saved workspace draft, if any."""
+
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+
+    draft = (
+        db.query(LessonDraft)
+        .filter(
+            LessonDraft.user_id == current_user.id,
+            LessonDraft.lesson_id == lesson.id,
+        )
+        .first()
+    )
+
+    if draft is None:
+        raise HTTPException(status_code=404, detail="No saved draft")
+
+    return draft
+
+
+@router.put("/{lesson_id}/draft", response_model=LessonDraftOut)
+def save_lesson_draft(
+    lesson_id: int,
+    data: LessonDraftIn,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Autosave (or update) the student's workspace draft.
+
+    Conflict detection: if the client sends ``base_version`` and it is older
+    than the server's current version, the request is rejected with 409 and the
+    server draft so the client can offer recovery instead of overwriting.
+    """
+
+    lesson, _ = learning_service.lesson_access(db, current_user, lesson_id)
+
+    draft = (
+        db.query(LessonDraft)
+        .filter(
+            LessonDraft.user_id == current_user.id,
+            LessonDraft.lesson_id == lesson.id,
+        )
+        .first()
+    )
+
+    if draft is not None and data.base_version is not None:
+        if data.base_version < draft.version:
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": "Draft conflict: server has a newer version",
+                    "server_draft": LessonDraftOut.model_validate(draft).model_dump(
+                        mode="json"
+                    ),
+                },
+            )
+
+    if draft is None:
+        draft = LessonDraft(
+            user_id=current_user.id,
+            lesson_id=lesson.id,
+            files=data.files,
+            selected_tab=data.selected_tab,
+            hints_used=data.hints_used,
+        )
+        db.add(draft)
+    else:
+        draft.files = data.files
+        draft.selected_tab = data.selected_tab
+        draft.hints_used = data.hints_used
+        draft.version += 1
+
+    db.commit()
+    db.refresh(draft)
+
+    return draft

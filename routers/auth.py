@@ -1,10 +1,11 @@
 import hashlib
 import logging
 from datetime import datetime, timezone
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
 from pydantic import BaseModel, EmailStr
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from auth.dependencies import get_current_user, oauth2_scheme
@@ -21,8 +22,11 @@ from services.email_service import hash_verification_token
 from services.password_reset import request_password_reset, reset_user_password
 from services.security_service import (
     check_rate_limit,
+    get_client_ip,
+    maybe_cleanup_rate_limits,
     record_failed_attempt,
     reset_attempts,
+    reserve_signup_attempt,
 )
 from services.verification_service import (
     MAX_PASSWORD_RESET_SENDS,
@@ -63,13 +67,38 @@ def root():
     response_model=SignupOut,
     status_code=status.HTTP_201_CREATED,
 )
-def signup(data: UserCreate, db: Session = Depends(get_db)):
+def signup(
+    data: UserCreate,
+    request: Request,
+    db: Session = Depends(get_db),
+):
     """Create an account and send the first verification email.
 
     ``email_sent`` is false when the provider rejected the message or the send
     quota was already spent, so the client can tell the user the truth instead
     of showing a success screen for an email that never left.
     """
+
+    client_ip = get_client_ip(request)
+
+    if client_ip is None:
+        logger.warning("PROXY_CONFIG_REVIEW_REQUIRED: signup request without resolved client IP")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please try again later.",
+            headers={"Retry-After": "60"},
+        )
+
+    maybe_cleanup_rate_limits(db)
+
+    allowed, retry_after = reserve_signup_attempt(db, client_ip)
+
+    if not allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many registration attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
 
     try:
         user, email_sent = auth.register_user(db, data)
@@ -91,6 +120,8 @@ def login(
     form: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
+    maybe_cleanup_rate_limits(db)
+
     identifier = normalize_email(form.username)
 
     allowed, retry_after = check_rate_limit(db, LOGIN_ACTION, identifier)
@@ -148,21 +179,34 @@ def logout(
 
     settings = get_settings()
 
-    payload = jwt.decode(
-        token,
-        settings.SECRET_KEY,
-        algorithms=[settings.ALGORITHM],
-    )
-
-    expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
-
-    db.add(
-        RevokedToken(
-            token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest(),
-            expires_at=expires_at,
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM],
         )
-    )
-    db.commit()
+        expires_at = datetime.fromtimestamp(payload["exp"], tz=timezone.utc)
+
+        db.add(
+            RevokedToken(
+                token_hash=hashlib.sha256(token.encode("utf-8")).hexdigest(),
+                expires_at=expires_at,
+            )
+        )
+        db.commit()
+
+    except IntegrityError:
+        # The token was already revoked; logout remains idempotent.
+        db.rollback()
+
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Logout revocation failed")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Service temporarily unavailable. Please try again later.",
+            headers={"Retry-After": "60"},
+        )
 
     return {"message": "Successfully logged out."}
 
@@ -313,9 +357,9 @@ def forgot_password(
 
     status = request_password_reset(db=db, email=email)
 
-    if status == "failed":
-        # Give the slot back when our own provider failed, so an outage does
-        # not spend the user's hourly quota.
+    if status in {"failed", "no_user"}:
+        # Do not consume a password-reset slot for a nonexistent account or a
+        # provider failure.
         release_send(db, email, purpose=PASSWORD_RESET_PURPOSE)
 
     return {

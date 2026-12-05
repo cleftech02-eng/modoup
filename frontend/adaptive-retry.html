@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () { try { var t = localStorage.getItem("modoup-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); document.documentElement.style.colorScheme = t; } catch (e) {} })();
+    </script>
+    <title>Adaptive Retry · MODO UP</title>
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+        <main class="page">
+          <h1>Adaptive Retry</h1>
+          <p class="muted small" data-meta>Loading assessment...</p>
+          <div data-quiz></div>
+          <div data-result hidden></div>
+        </main>
+      </div>
+    </div>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/adaptive-retry.js"></script>
+  </body>
+</html>

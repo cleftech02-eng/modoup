@@ -16,8 +16,8 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, bool]:
     """Create an unverified local account and send its first verification email.
 
     Returns the new user and whether the verification email was accepted by
-    SMTP. The account is committed before any mail is attempted so a provider
-    outage never leaves a half-created user behind.
+    the mail provider. The account is committed before any mail is attempted
+    so a provider outage never leaves a half-created user behind.
     """
 
     email = str(user_data.email).strip().lower()

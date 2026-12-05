@@ -13,3 +13,4 @@ email-validator
 python-multipart
 slowapi
 requests
+resend

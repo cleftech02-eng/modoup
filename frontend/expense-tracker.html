@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () { try { var t = localStorage.getItem("modoup-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); document.documentElement.style.colorScheme = t; } catch (e) {} })();
+    </script>
+    <title>Expense Tracker · MODO UP</title>
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+    <style>
+      .et { display: grid; gap: 1rem; }
+      .et__form { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+      .et__form input, .et__form select { padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border, #ddd); }
+      .et__summary { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+      .et__card { padding: 0.75rem; border-radius: 12px; background: var(--card, #fff); border: 1px solid var(--border, #ddd); }
+      .et__list { display: grid; gap: 0.5rem; }
+      .et__item { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem; border-radius: 10px; border: 1px solid var(--border, #ddd); }
+      .et__filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+        <main class="page">
+          <h1>Expense Tracker</h1>
+          <p class="muted small">Track, search and filter your spending.</p>
+          <section class="et">
+            <div class="et__summary" data-summary></div>
+            <form class="et__form" data-form>
+              <input name="title" placeholder="Title" required />
+              <input name="amount" type="number" step="0.01" placeholder="Amount" required />
+              <select name="category">
+                <option value="food">Food</option>
+                <option value="transport">Transport</option>
+                <option value="bills">Bills</option>
+                <option value="shopping">Shopping</option>
+                <option value="other">Other</option>
+              </select>
+              <button class="btn btn--brand" type="submit">Add</button>
+            </form>
+            <div class="et__filters">
+              <input data-search placeholder="Search" />
+              <select data-filter>
+                <option value="all">All categories</option>
+                <option value="food">Food</option>
+                <option value="transport">Transport</option>
+                <option value="bills">Bills</option>
+                <option value="shopping">Shopping</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="et__list" data-list></div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/expense-tracker.js"></script>
+  </body>
+</html>

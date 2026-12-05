@@ -154,4 +154,51 @@ class LessonProgressOut(BaseModel):
     requirements: LessonRequirementsOut
 
 
+class LessonDraftIn(BaseModel):
+    """Payload for autosaving a lesson workspace draft."""
+
+    files: list[dict] | None = None
+    selected_tab: str | None = None
+    hints_used: list | None = None
+    # The version the client last saw. Omit on first save.
+    base_version: int | None = None
+
+
+class CourseMasteryOut(BaseModel):
+    module_id: int
+    mastery_percent: int
+    mastery_level: str
+    activities_percent: int
+    practice_percent: int
+    assessment_percent: int
+    completed_lessons: int
+    total_lessons: int
+    submitted_exercises: int
+    total_exercises: int
+    exam_passed: bool
+    project_submitted: bool
+
+
+class DiagnosticResultOut(BaseModel):
+    """Result of a server-verified diagnostic attempt."""
+
+    module_id: int
+    passed: bool
+    percentage: int
+    passing_score: int
+    skipped_lesson_ids: list[int] = Field(default_factory=list)
+    weak_objectives: list[str] = Field(default_factory=list)
+
+
+class LessonDraftOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    lesson_id: int
+    files: list | None = None
+    selected_tab: str | None = None
+    hints_used: list | None = None
+    version: int
+    updated_at: datetime
+
+
 LessonDetailOut.model_rebuild()

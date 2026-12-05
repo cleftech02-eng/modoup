@@ -2,6 +2,7 @@ from .user import User
 from .realm import Realm
 from .lesson import Lesson
 from .completion import LessonCompletion
+from .lesson_draft import LessonDraft
 from .activity import Activity
 from .xp_transaction import XpTransaction
 from .player_stats import PlayerStats
@@ -41,6 +42,7 @@ __all__ = [
     "Realm",
     "Lesson",
     "LessonCompletion",
+    "LessonDraft",
     "Activity",
     "XpTransaction",
     "PlayerStats",

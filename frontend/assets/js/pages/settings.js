@@ -154,7 +154,10 @@ function renderTechSkills(profile) {
 
   if (!slot) return;
 
-  const skills = profile && Array.isArray(profile.skills) ? profile.skills : [];
+  const ALLOWED_SKILLS = new Set(["html", "css", "javascript", "react"]);
+  const skills = (profile && Array.isArray(profile.skills) ? profile.skills : []).filter(
+    (skill) => ALLOWED_SKILLS.has(String(skill.technology || "").toLowerCase()),
+  );
 
   if (!skills.length) {
     slot.innerHTML = '<p class="muted small">Skill levels appear once your learning profile loads.</p>';

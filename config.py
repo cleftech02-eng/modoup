@@ -1,3 +1,5 @@
+import ipaddress
+import logging
 from functools import lru_cache
 from pathlib import Path
 from pydantic import field_validator
@@ -26,13 +28,11 @@ class Settings(BaseSettings):
     CORS_ORIGIN_REGEX: str = ""
     TEST_DATABASE_URL: str = ""
     FRONTEND_URL: str = "https://modoup.vercel.app"
-    MAIL_SERVER: str = "smtp.gmail.com"
-    MAIL_PORT: int = 587
-    MAIL_USERNAME: str = ""
-    MAIL_PASSWORD: str = ""
+    RESEND_API_KEY: str = ""
     MAIL_FROM: str = ""
     GOOGLE_CLIENT_ID: str
     GOOGLE_CLIENT_SECRET: str
+    FORWARDED_ALLOW_IPS: str = ""
 
     @property
     def cors_origin_regex(self) -> str | None:
@@ -88,3 +88,67 @@ def get_settings() -> Settings:
 
 
 settings = get_settings()
+
+
+logger = logging.getLogger(__name__)
+
+
+def check_proxy_configuration(settings=None) -> None:
+    """Log production trusted-proxy configuration status.
+
+    This function only performs syntactic checks and review prompts. It cannot
+    prove that a CIDR range belongs to Render or Cloudflare.
+    """
+
+    current = settings if settings is not None else get_settings()
+    environment = str(current.ENVIRONMENT or "").strip().lower()
+    is_production = environment in {"production", "prod"}
+
+    if not is_production:
+        logger.info("PROXY_CONFIG_DEV: trusted proxy checks skipped in development")
+        return
+
+    forwarded = str(current.FORWARDED_ALLOW_IPS or "").strip()
+
+    if not forwarded:
+        logger.warning(
+            "PROXY_CONFIG_MISSING: FORWARDED_ALLOW_IPS is not configured in production"
+        )
+        return
+
+    if forwarded == "*":
+        logger.critical(
+            "PROXY_CONFIG_WILDCARD_UNSAFE: wildcard trusted proxy configuration is unsafe"
+        )
+        return
+
+    values = [value.strip() for value in forwarded.split(",") if value.strip()]
+
+    if values and all(value in {"127.0.0.1", "::1"} for value in values):
+        logger.warning(
+            "PROXY_CONFIG_LOOPBACK_ONLY: trusted proxy configuration is loopback-only in production"
+        )
+        return
+
+    invalid_count = 0
+    for value in values:
+        candidate = value
+        try:
+            if "/" in candidate:
+                ipaddress.ip_network(candidate, strict=False)
+            else:
+                ipaddress.ip_address(candidate)
+        except ValueError:
+            invalid_count += 1
+
+    if invalid_count:
+        logger.warning(
+            "PROXY_CONFIG_REVIEW_REQUIRED: %s syntactically invalid trusted proxy entr%s",
+            invalid_count,
+            "y" if invalid_count == 1 else "ies",
+        )
+        return
+
+    logger.warning(
+        "PROXY_CONFIG_REVIEW_REQUIRED: trusted proxy configuration is present but not infrastructure-verified"
+    )

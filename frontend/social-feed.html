@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () { try { var t = localStorage.getItem("modoup-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); document.documentElement.setAttribute("data-theme", t); document.documentElement.style.colorScheme = t; } catch (e) {} })();
+    </script>
+    <title>Social Learning Feed · MODO UP</title>
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+    <style>
+      .sf { display: grid; gap: 1rem; max-width: 640px; }
+      .sf__post { padding: 0.8rem; border-radius: 12px; border: 1px solid var(--border, #ddd); background: var(--card, #fff); }
+      .sf__composer textarea { width: 100%; min-height: 80px; padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border, #ddd); }
+      .sf__actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+      .sf__comments { margin-top: 0.5rem; padding-left: 0.75rem; border-left: 2px solid var(--border, #ddd); display: grid; gap: 0.4rem; }
+      .sf__filters { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+        <main class="page">
+          <h1>Social Learning Feed</h1>
+          <section class="sf">
+            <div class="sf__composer">
+              <textarea data-composer placeholder="Share something you learned..."></textarea>
+              <div class="sf__actions">
+                <button class="btn btn--brand" data-post-btn>Post</button>
+              </div>
+            </div>
+            <div class="sf__filters">
+              <input data-search placeholder="Search posts" />
+              <select data-filter>
+                <option value="all">All</option>
+                <option value="mine">Mine</option>
+              </select>
+            </div>
+            <div data-feed></div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/social-feed.js"></script>
+  </body>
+</html>

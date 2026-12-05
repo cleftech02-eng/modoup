@@ -1,9 +1,15 @@
+import ipaddress
 from datetime import datetime, timedelta, timezone
 import hashlib
+import logging
+from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from model.auth_attempt import AuthAttempt
 MAX_ATTEMPTS = 5
 LOCKOUT_HOURS = 12
+
+logger = logging.getLogger(__name__)
 def hash_identifier(value: str) -> str:
     return hashlib.sha256(
         value.strip().lower().encode("utf-8")
@@ -151,3 +157,196 @@ def reset_attempts(
     if record is not None:
         db.delete(record)
         db.commit()
+
+
+# Registration is a public endpoint, so it is throttled per client IP rather
+# than per account. The counter is stored in the existing ``auth_attempts``
+# table (action = "signup") so no migration is required and the limit survives
+# process restarts and works behind Render's load balancer.
+SIGNUP_RATE_LIMIT = 50
+SIGNUP_RATE_WINDOW = timedelta(hours=1)
+
+
+def reserve_signup_attempt(db: Session, ip_address: str) -> tuple[bool, int]:
+    """Count one registration attempt for ``ip_address``.
+
+    Returns ``(True, 0)`` when the attempt is allowed and ``(False,
+    retry_after_seconds)`` when the client has exhausted its window. The
+    counter is incremented before the request is processed so concurrent
+    requests cannot bypass the limit.
+    """
+
+    identifier = (ip_address or "").strip() or "unknown"
+    now = get_utc_now()
+
+    record = (
+        db.query(AuthAttempt)
+        .filter(
+            AuthAttempt.action == "signup",
+            AuthAttempt.identifier == hash_identifier(identifier),
+        )
+        .with_for_update()
+        .first()
+    )
+
+    if record is None:
+        record = AuthAttempt(
+            action="signup",
+            identifier=hash_identifier(identifier),
+            attempts=1,
+            window_started_at=now,
+        )
+
+        db.add(record)
+
+        try:
+            db.commit()
+        except IntegrityError:
+            # Another request created the row first; reload and continue.
+            db.rollback()
+
+            record = (
+                db.query(AuthAttempt)
+                .filter(
+                    AuthAttempt.action == "signup",
+                    AuthAttempt.identifier == hash_identifier(identifier),
+                )
+                .with_for_update()
+                .first()
+            )
+
+            if record is None:
+                raise
+
+            started_at = normalize_datetime(record.window_started_at)
+            window_end = started_at + SIGNUP_RATE_WINDOW
+
+            if now >= window_end:
+                record.window_started_at = now
+                record.attempts = 1
+                record.blocked_until = None
+                db.commit()
+
+                return True, 0
+
+            if record.attempts >= SIGNUP_RATE_LIMIT:
+                retry_after = max(
+                    int((window_end - now).total_seconds()),
+                    1,
+                )
+
+                db.commit()
+
+                return False, retry_after
+
+            record.attempts += 1
+            db.commit()
+
+            return True, 0
+
+        return True, 0
+
+    started_at = normalize_datetime(record.window_started_at)
+    window_end = started_at + SIGNUP_RATE_WINDOW
+
+    if now >= window_end:
+        record.window_started_at = now
+        record.attempts = 1
+        record.blocked_until = None
+        db.commit()
+
+        return True, 0
+
+    if record.attempts >= SIGNUP_RATE_LIMIT:
+        retry_after = max(
+            int((window_end - now).total_seconds()),
+            1,
+        )
+
+        db.commit()
+
+        return False, retry_after
+
+    record.attempts += 1
+    db.commit()
+
+    return True, 0
+
+
+# Retention must cover the longest rate-limit window (login lockout: 12h).
+RATE_LIMIT_RETENTION = timedelta(hours=24)
+_CLEANUP_INTERVAL = timedelta(minutes=5)
+_last_cleanup_at: datetime | None = None
+
+
+def get_client_ip(request) -> str | None:
+    """Return a validated client IP from Uvicorn's resolved ``request.client``.
+
+    This deliberately does not parse ``X-Forwarded-For`` or similar headers.
+    Uvicorn must be configured with trusted ``forwarded_allow_ips`` for the
+    resolved address to reflect the real visitor behind Render/Cloudflare.
+    """
+
+    if request is None or getattr(request, "client", None) is None:
+        return None
+
+    host = request.client.host
+
+    if not host:
+        return None
+
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        return None
+
+    return host
+
+
+def cleanup_expired_rate_limits(db: Session) -> int:
+    """Delete rate-limit records that can no longer affect any decision.
+
+    A record is eligible only when it is older than the retention period and
+    has no active lockout. Returns the number of deleted rows.
+    """
+
+    now = get_utc_now()
+    cutoff = now - RATE_LIMIT_RETENTION
+
+    deleted = (
+        db.query(AuthAttempt)
+        .filter(
+            AuthAttempt.window_started_at < cutoff,
+            or_(
+                AuthAttempt.blocked_until.is_(None),
+                AuthAttempt.blocked_until < now,
+            ),
+        )
+        .delete(synchronize_session=False)
+    )
+
+    db.commit()
+
+    return deleted
+
+
+def maybe_cleanup_rate_limits(db: Session) -> None:
+    """Run cleanup opportunistically, at most once per cleanup interval.
+
+    Cleanup failures are logged and swallowed so they cannot break an
+    unrelated authentication request.
+    """
+
+    global _last_cleanup_at
+
+    now = get_utc_now()
+
+    if _last_cleanup_at is not None and now - _last_cleanup_at < _CLEANUP_INTERVAL:
+        return
+
+    try:
+        cleanup_expired_rate_limits(db)
+        _last_cleanup_at = now
+    except Exception:  # noqa: BLE001 - cleanup must not break auth
+        db.rollback()
+        logger.exception("Rate-limit cleanup failed")

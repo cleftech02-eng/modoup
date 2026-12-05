@@ -383,3 +383,52 @@ export const trackApi = {
     return request("/learning-tracks", options);
   },
 };
+
+/* --------------------------------------------------------------- drafts */
+
+export const draftApi = {
+  get(lessonId) {
+    return request(`/lessons/${lessonId}/draft`);
+  },
+
+  save(lessonId, payload) {
+    return request(`/lessons/${lessonId}/draft`, {
+      method: "PUT",
+      body: payload,
+    });
+  },
+};
+
+/* ----------------------------------------------------------- diagnostics */
+
+export const diagnosticApi = {
+  submit(moduleId, answers) {
+    return request(`/phases/${moduleId}/diagnostic`, {
+      method: "POST",
+      body: { answers },
+    });
+  },
+};
+
+/* -------------------------------------------------------------- mastery */
+
+export const masteryApi = {
+  get(moduleId) {
+    return request(`/phases/${moduleId}/mastery`);
+  },
+};
+
+/* ----------------------------------------------------------------- exam */
+
+export const examApi = {
+  get(moduleId) {
+    return request(`/phases/${moduleId}/exam`);
+  },
+
+  submit(moduleId, answers) {
+    return request(`/phases/${moduleId}/exam/submit`, {
+      method: "POST",
+      body: { answers },
+    });
+  },
+};

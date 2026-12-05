@@ -7,7 +7,7 @@ user id, so an address that has no account is counted exactly like one that
 does. That is what lets the resend endpoint return the same answer to everyone
 and therefore never reveal whether an address is registered.
 
-The slot is reserved and committed *before* the SMTP call, and a failed
+The slot is reserved and committed *before* the provider call, and a failed
 delivery releases it. A crash therefore cannot be used to send more mail than
 the limit permits, while a genuine provider failure does not burn an attempt.
 """
@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from model import EmailSendLimit, EmailVerification, User
 from services.email_service import (
+    EmailDeliveryError,
     build_verification_email,
     create_verification_link,
     generate_verification_token,
@@ -385,7 +386,7 @@ def issue_verification_token(db: Session, user: User) -> str:
 
 
 def deliver_verification(db: Session, user: User, raw_token: str) -> bool:
-    """Send the verification message; report whether SMTP accepted it."""
+    """Send the verification message; report whether the provider accepted it."""
 
     link = create_verification_link(raw_token)
     message = build_verification_email(
@@ -455,8 +456,8 @@ def resend_verification(db: Session, email: str) -> SendQuota:
     raise EmailDeliveryFailed()
 
 
-class EmailDeliveryFailed(Exception):
-    """SMTP rejected the message; nothing was sent and the slot was returned."""
+class EmailDeliveryFailed(EmailDeliveryError):
+    """The mail provider rejected the message; nothing was sent and the slot was returned."""
 
     def __init__(self) -> None:
         super().__init__(

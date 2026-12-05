@@ -1,5 +1,7 @@
 from sqlalchemy.orm import Session
 from model import (
+    Exercise,
+    ExerciseSubmission,
     Lesson,
     LearningTrack,
     Project,
@@ -209,3 +211,79 @@ def phase_status(db: Session, user_id: int, track: LearningTrack) -> list[dict]:
         })
 
     return payload
+
+
+
+MASTERY_LEVELS = ((80, "Master"), (60, "Advanced"), (40, "Practitioner"),
+                  (20, "Apprentice"), (0, "Beginner"))
+
+
+def _mastery_level(percent: int) -> str:
+    return next(label for threshold, label in MASTERY_LEVELS
+                if percent >= threshold)
+
+
+def course_mastery(db: Session, user_id: int, module: TrackModule) -> dict:
+    """Compute a course (module) proficiency score.
+
+    Weights:
+      - interactive activities (lesson completion): 30%
+      - guided/independent practice (exercises submitted): 30%
+      - final assessment (exam pass + project submission): 40%
+    """
+    completed, total_lessons = lessons_completed(db, user_id, module.id)
+    activity_percent = round(completed / total_lessons * 100) if total_lessons else 0
+
+    lesson_ids = [l.id for l in module_lessons(db, module.id) if l.is_published]
+    exercises = (
+        db.query(Exercise).filter(Exercise.lesson_id.in_(lesson_ids)).all()
+        if lesson_ids else []
+    )
+    total_exercises = len(exercises)
+    submitted_exercises = 0
+    if exercises:
+        submitted_exercises = len({
+            r[0] for r in db.query(ExerciseSubmission.exercise_id).filter(
+                ExerciseSubmission.user_id == user_id,
+                ExerciseSubmission.exercise_id.in_([e.id for e in exercises]),
+            ).distinct().all()
+        })
+    practice_percent = (
+        round(submitted_exercises / total_exercises * 100) if total_exercises else 100
+    )
+
+    exam = module_exam(db, module.id)
+    project = module_project(db, module.id)
+    exam_ok = exam is not None and exam_passed(db, user_id, module.id)
+    project_submitted = (project is not None
+                        and project_submission(db, user_id, module.id) is not None)
+
+    assessment_parts = []
+    if exam is not None:
+        assessment_parts.append(100 if exam_ok else 0)
+    if project is not None:
+        assessment_parts.append(100 if project_submitted else 0)
+    assessment_percent = (
+        round(sum(assessment_parts) / len(assessment_parts))
+        if assessment_parts else 100
+    )
+
+    mastery_percent = round(
+        0.30 * activity_percent + 0.30 * practice_percent
+        + 0.40 * assessment_percent
+    )
+
+    return {
+        "module_id": module.id,
+        "mastery_percent": mastery_percent,
+        "mastery_level": _mastery_level(mastery_percent),
+        "activities_percent": activity_percent,
+        "practice_percent": practice_percent,
+        "assessment_percent": assessment_percent,
+        "completed_lessons": completed,
+        "total_lessons": total_lessons,
+        "submitted_exercises": submitted_exercises,
+        "total_exercises": total_exercises,
+        "exam_passed": exam_ok,
+        "project_submitted": project_submitted,
+    }

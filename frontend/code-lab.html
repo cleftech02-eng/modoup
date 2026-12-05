@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      (function () {
+        try {
+          var key = "modoup-theme";
+          var stored = localStorage.getItem(key);
+          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          if (theme !== "dark" && theme !== "light") theme = "light";
+          document.documentElement.setAttribute("data-theme", theme);
+          document.documentElement.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <title>Code Lab · MODO UP</title>
+    <meta name="description" content="Practice coding in the MODO UP Code Lab." />
+    <link rel="icon" href="assets/img/favicon.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/base.css" />
+    <link rel="stylesheet" href="assets/css/app.css" />
+    <link rel="stylesheet" href="assets/css/theme.css" />
+    <style>
+      .code-lab { display: grid; gap: 1rem; }
+      .code-lab__toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .code-lab__tabs { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+      .code-lab__tab { padding: 0.4rem 0.8rem; border-radius: 999px; border: 1px solid var(--border, #ddd); background: transparent; cursor: pointer; }
+      .code-lab__tab.is-active { background: var(--brand, #4263eb); color: #fff; border-color: var(--brand, #4263eb); }
+      .code-lab__editor { min-height: 320px; border: 1px solid var(--border, #ddd); border-radius: 12px; overflow: hidden; }
+      .code-lab__preview { min-height: 260px; border: 1px solid var(--border, #ddd); border-radius: 12px; background: #fff; }
+      .code-lab__preview iframe { width: 100%; height: 100%; min-height: 260px; border: 0; }
+      .code-lab__status { font-size: 0.85rem; color: var(--muted, #666); }
+      .code-lab__status.is-error { color: #e03131; }
+      .code-lab__status.is-ok { color: #2f9e44; }
+      .code-lab__mobile-editor { width: 100%; min-height: 260px; font-family: monospace; }
+      @media (max-width: 720px) {
+        .code-lab__editor { min-height: 240px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" data-shell="sidebar"></aside>
+      <div class="app-main">
+        <header class="topbar" data-shell="topbar"></header>
+        <main class="page">
+          <a class="btn btn--quiet btn--sm" href="lessons.html" style="align-self: flex-start">
+            <span data-icon="arrowLeft"></span> Back to Lessons
+          </a>
+          <section class="code-lab" aria-labelledby="code-lab-title">
+            <div>
+              <p class="muted small" id="code-lab-meta">Code Lab</p>
+              <h1 id="code-lab-title">Practice and preview your code</h1>
+            </div>
+
+            <div class="code-lab__toolbar">
+              <div class="code-lab__tabs" role="tablist" aria-label="Files">
+                <button class="code-lab__tab is-active" data-file="index.html" type="button">index.html</button>
+                <button class="code-lab__tab" data-file="style.css" type="button">style.css</button>
+                <button class="code-lab__tab" data-file="script.js" type="button">script.js</button>
+              </div>
+              <button class="btn btn--brand" type="button" data-action="run">Run</button>
+              <button class="btn btn--ghost" type="button" data-action="reset">Reset</button>
+              <span class="code-lab__status" data-status>Saved locally</span>
+            </div>
+
+            <div class="code-lab__editor" data-editor aria-label="Code editor"></div>
+            <textarea class="code-lab__mobile-editor" data-mobile-editor hidden></textarea>
+
+            <div class="code-lab__preview" data-preview>
+              <iframe data-preview-frame title="Preview" sandbox="allow-scripts" referrerpolicy="no-referrer" srcdoc="<p style='font-family:sans-serif;padding:1rem'>Run your code to see the preview.</p>"></iframe>
+            </div>
+
+            <div data-conflict-panel hidden style="border:1px solid var(--border,#ddd);border-radius:12px;padding:1rem;display:grid;gap:0.5rem">
+              <h3>Conflict detected</h3>
+              <p class="muted small">A newer draft exists on the server. Choose how to resolve.</p>
+              <div style="display:grid;gap:0.5rem;grid-template-columns:1fr 1fr">
+                <div><strong>Local</strong><pre data-local-draft style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre></div>
+                <div><strong>Server</strong><pre data-server-draft style="white-space:pre-wrap;max-height:160px;overflow:auto"></pre></div>
+              </div>
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                <button class="btn btn--brand" data-conflict-keep-local type="button">Keep local</button>
+                <button class="btn btn--ghost" data-conflict-use-server type="button">Use server</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/env.js"></script>
+    <script type="module" src="assets/js/pages/code-lab.js"></script>
+  </body>
+</html>
