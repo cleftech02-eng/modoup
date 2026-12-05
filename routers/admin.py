@@ -25,6 +25,7 @@ from model import (
     XpTransaction,
 )
 from schemes.admin import (
+    AnnouncementIn,
     BadgeIn,
     BadgePatch,
     ContentIn,
@@ -52,13 +53,11 @@ from services import security_service
 from services.recovery_service import issue_recovery_code
 from schemes.auth import AssistedRecoveryRequest, AssistedRecoveryOut
 
-
 router = APIRouter(
     prefix="/admin",
     tags=["Administration"],
     dependencies=[Depends(require_admin)],
 )
-
 
 def _get(db: Session, model, object_id: int, label: str):
     obj = db.get(model, object_id)
@@ -251,9 +250,21 @@ def _badge(obj: AchievementBadge) -> dict:
 
 
 @router.get("/tracks")
-def list_tracks(db: Session = Depends(get_db)):
-    tracks = db.query(LearningTrack).order_by(LearningTrack.order_index).all()
-    return [_track(track) for track in tracks]
+def list_tracks(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(LearningTrack).order_by(LearningTrack.order_index, LearningTrack.id)
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_track(track) for track in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/tracks", status_code=201)
@@ -293,15 +304,27 @@ def delete_track(track_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/tracks/{track_id}/modules")
-def list_modules(track_id: int, db: Session = Depends(get_db)):
+def list_modules(
+    track_id: int,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     _get(db, LearningTrack, track_id, "Track")
-    modules = (
+    query = (
         db.query(TrackModule)
         .filter(TrackModule.track_id == track_id)
-        .order_by(TrackModule.order_index)
-        .all()
+        .order_by(TrackModule.order_index, TrackModule.id)
     )
-    return [_module(module) for module in modules]
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_module(module) for module in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/tracks/{track_id}/modules", status_code=201)
@@ -315,7 +338,6 @@ def create_module(
     db.refresh(module)
     return _module(module)
 
-
 @router.patch("/modules/{module_id}")
 def update_module(
     module_id: int, data: ModulePatch, db: Session = Depends(get_db)
@@ -325,26 +347,33 @@ def update_module(
     db.commit()
     return _module(module)
 
-
 @router.delete("/modules/{module_id}", status_code=204)
 def delete_module(module_id: int, db: Session = Depends(get_db)):
     db.delete(_get(db, TrackModule, module_id, "Module"))
     db.commit()
 
-
-
-
-
 @router.get("/modules/{module_id}/lessons")
-def list_lessons(module_id: int, db: Session = Depends(get_db)):
+def list_lessons(
+    module_id: int,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     _get(db, TrackModule, module_id, "Module")
-    lessons = (
+    query = (
         db.query(Lesson)
         .filter(Lesson.module_id == module_id)
-        .order_by(Lesson.order_index)
-        .all()
+        .order_by(Lesson.order_index, Lesson.id)
     )
-    return [_lesson(lesson) for lesson in lessons]
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_lesson(lesson) for lesson in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/modules/{module_id}/lessons", status_code=201)
@@ -399,9 +428,27 @@ def delete_lesson(lesson_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/lessons/{lesson_id}/contents")
-def list_contents(lesson_id: int, db: Session = Depends(get_db)):
-    lesson = _get(db, Lesson, lesson_id, "Lesson")
-    return [_content(item) for item in lesson.contents]
+def list_contents(
+    lesson_id: int,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    _get(db, Lesson, lesson_id, "Lesson")
+    query = (
+        db.query(LessonContent)
+        .filter(LessonContent.lesson_id == lesson_id)
+        .order_by(LessonContent.order_index, LessonContent.id)
+    )
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_content(item) for item in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/lessons/{lesson_id}/contents", status_code=201)
@@ -614,6 +661,8 @@ def delete_option(option_id: int, db: Session = Depends(get_db)):
 @router.get("/exercises")
 def list_exercises(
     lesson_id: int | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = db.query(Exercise)
@@ -621,10 +670,16 @@ def list_exercises(
     if lesson_id is not None:
         query = query.filter(Exercise.lesson_id == lesson_id)
 
-    return [
-        _exercise(exercise)
-        for exercise in query.order_by(Exercise.id).all()
-    ]
+    query = query.order_by(Exercise.order_index, Exercise.id)
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_exercise(exercise) for exercise in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/lessons/{lesson_id}/exercises", status_code=201)
@@ -664,6 +719,8 @@ def delete_exercise(exercise_id: int, db: Session = Depends(get_db)):
 @router.get("/projects")
 def list_projects(
     track_id: int | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
 ):
     query = db.query(Project)
@@ -671,9 +728,16 @@ def list_projects(
     if track_id is not None:
         query = query.filter(Project.track_id == track_id)
 
-    return [
-        _project(project) for project in query.order_by(Project.id).all()
-    ]
+    query = query.order_by(Project.order_index, Project.id)
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_project(project) for project in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/projects", status_code=201)
@@ -705,8 +769,25 @@ def delete_project(project_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/badges")
-def list_badges(db: Session = Depends(get_db)):
-    return [_badge(badge) for badge in badge_service.badge_catalogue(db)]
+def list_badges(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = (
+        db.query(AchievementBadge)
+        .filter(AchievementBadge.is_active.is_(True))
+        .order_by(AchievementBadge.order_index, AchievementBadge.id)
+    )
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [_badge(badge) for badge in items],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
 
 
 @router.post("/badges", status_code=201)
@@ -966,6 +1047,18 @@ def assisted_recovery(
 
     from fastapi import Request as _Request
 
+    # Rate-limit assisted recovery per administrator.
+    allowed, retry_after = security_service.check_rate_limit(
+        db, "admin_recovery", str(current_admin.id)
+    )
+
+    if not allowed:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many recovery attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     # Resolve the target account.
     from sqlalchemy import func
 
@@ -1027,22 +1120,14 @@ def assisted_recovery(
 
 @router.post("/announcements")
 def send_platform_announcement(
-    data: dict,
+    data: AnnouncementIn,
     db: Session = Depends(get_db),
     admin: User = Depends(require_admin),
 ):
     """Send an opt-in platform announcement to eligible learners."""
 
-    subject = str((data or {}).get("subject") or "").strip()
-    content = str((data or {}).get("content") or "").strip()
-
-    if not subject or not content:
-        raise HTTPException(
-            status_code=400, detail="Subject and content are required."
-        )
-
-    if len(subject) > 150 or len(content) > 10000:
-        raise HTTPException(status_code=400, detail="Announcement is too long.")
+    subject = data.subject.strip()
+    content = data.content.strip()
 
     allowed, retry_after = security_service.check_rate_limit(
         db, "admin_announcement", str(admin.id)

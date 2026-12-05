@@ -5,20 +5,32 @@ USERNAME_PATTERN = r"^[A-Za-z0-9_.-]+$"
 
 class UserCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
-    username: str = Field(min_length=3, max_length=32, pattern=USERNAME_PATTERN)
-    # Optional: a learner may register with only a username and password.
-    email: EmailStr | None = None
+    # Username is preserved where supplied, but is no longer required during
+    # normal registration; the backend derives one from the email address.
+    username: str | None = Field(default=None, min_length=3, max_length=32, pattern=USERNAME_PATTERN)
+    email: EmailStr
     password: str = Field(min_length=8, max_length=72)
+    confirm_password: str | None = Field(default=None, min_length=8, max_length=72)
+
+    @field_validator("confirm_password")
+    @classmethod
+    def _passwords_match(cls, value, info):
+        if value is not None and info.data.get("password") is not None and value != info.data.get("password"):
+            raise ValueError("Passwords do not match")
+        return value
 
     @field_validator("email", mode="before")
     @classmethod
-    def _blank_email_is_absent(cls, value):
+    def _normalize_email(cls, value):
         if value is None:
-            return None
+            return value
 
         value = str(value).strip()
 
-        return value or None
+        if not value:
+            raise ValueError("Email is required")
+
+        return value
 
 
 class UserOut(BaseModel):

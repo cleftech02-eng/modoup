@@ -8,7 +8,6 @@ from services import badge_service, project_service
 
 router = APIRouter(prefix="/projects", tags=["Projects"])
 
-
 @router.get("/{project_id}", response_model=ProjectOut)
 def project_detail(
     project_id: int,

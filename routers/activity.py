@@ -7,7 +7,6 @@ from schemes.activity import ActivityOut
 
 router = APIRouter(prefix="/activity", tags=["Activity"])
 
-
 @router.get("", response_model=list[ActivityOut])
 def activity_feed(
     limit: int = Query(20, ge=1, le=100),

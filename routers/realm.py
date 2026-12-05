@@ -13,7 +13,6 @@ from services.realm_service import (
 
 router = APIRouter(prefix="/realms", tags=["Realms"])
 
-
 @router.get("", response_model=list[RealmOut])
 def list_realms(db: Session = Depends(get_db)):
     """The world catalogue, in map order."""
@@ -56,8 +55,6 @@ def select_realm(
 
     current_user.current_realm_id = realm.id
 
-    # Registering on the realm map is one write: the realm *and* its track are
-    # stored together, so the choice can never be half-saved.
     if track is not None:
         current_user.selected_track_id = track.id
 
@@ -95,7 +92,7 @@ def realm_map(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """The map of any realm, so a closed realm can be shown as closed."""
+    
     realm = db.get(Realm, realm_id)
 
     if realm is None:

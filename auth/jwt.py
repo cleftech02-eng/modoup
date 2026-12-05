@@ -10,12 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def create_access_token(user_id: int, token_version: int = 0) -> str:
-    """Create a signed JWT for ``user_id`` using the active application settings.
-
-    ``token_version`` mirrors ``users.token_version``. Bumping the stored value
-    (after a password recovery) invalidates every token issued before it.
-    """
-
+    
     settings = get_settings()
 
     issued_at = datetime.now(timezone.utc)

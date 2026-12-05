@@ -11,7 +11,7 @@ router = APIRouter(prefix="/achievements", tags=["Achievements"])
 
 @router.get("", response_model=list[BadgeOut])
 def badge_catalogue(db: Session = Depends(get_db)):
-    """Every badge that can be earned, with what unlocks it."""
+   
     return [
         BadgeOut(
             id=badge.id,
@@ -30,7 +30,7 @@ def my_badges(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Badges this student has earned, with the award date."""
+   
 
 
     awarded = badge_service.evaluate_and_award(db, current_user)

@@ -116,7 +116,6 @@ export async function loginWithGoogle(idToken, remember) {
 export async function signup({ fullName, username, email, password }) {
   const payload = {
     full_name: fullName.trim(),
-    username: username.trim().toLowerCase(),
     password,
   };
 
@@ -124,6 +123,10 @@ export async function signup({ fullName, username, email, password }) {
 
   if (trimmedEmail) {
     payload.email = trimmedEmail.toLowerCase();
+  }
+
+  if (username && String(username).trim()) {
+    payload.username = String(username).trim().toLowerCase();
   }
 
   return authApi.signup(payload);

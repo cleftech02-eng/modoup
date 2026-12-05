@@ -126,7 +126,7 @@ function renderTracks(result) {
     return;
   }
 
-  const tracks = result.value;
+  const tracks = result.value.items ?? result.value;
 
   if (count) count.textContent = `${formatNumber(tracks.length)} total`;
 

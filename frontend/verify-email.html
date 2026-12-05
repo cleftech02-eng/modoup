@@ -38,16 +38,49 @@
           <span>Modo Up</span>
         </a>
 
-        <h1 class="auth-card__title">Email verification not required</h1>
-        <p class="auth-card__sub">
-          MODO UP accounts no longer require email verification. You can log in directly.
+        <h1 class="auth-card__title">Verify your email</h1>
+        <p class="auth-card__sub" data-status>
+          We are checking your verification link.
         </p>
 
+        <div class="alert alert--error" data-alert role="alert" hidden></div>
+
+        <button class="btn btn--ghost btn--block" type="button" data-resend>Resend verification link</button>
         <a class="btn btn--brand btn--block" href="login.html">Go to log in</a>
       </div>
     </section>
 
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
+    <script type="module">
+      import { authApi, errorMessage } from "./assets/js/api.js";
+      const params = new URLSearchParams(window.location.search);
+      const token = params.get("token");
+      const status = document.querySelector("[data-status]");
+      const alertSlot = document.querySelector("[data-alert]");
+      if (token) {
+        try {
+          await authApi.verifyEmail(token);
+          if (status) status.textContent = "Your email is verified. You can now log in.";
+        } catch (err) {
+          if (alertSlot) { alertSlot.hidden = false; alertSlot.textContent = errorMessage(err) || "Invalid or expired verification link."; }
+        }
+      } else {
+        if (status) status.textContent = "Enter your email and request a new verification link if needed.";
+      }
+      const resendBtn = document.querySelector("[data-resend]");
+      if (resendBtn) {
+        resendBtn.addEventListener("click", async () => {
+          const email = window.prompt("Email address");
+          if (!email) return;
+          try {
+            await authApi.resendVerification({ email });
+            if (status) status.textContent = "If the account exists, a verification link has been sent.";
+          } catch (err) {
+            if (alertSlot) { alertSlot.hidden = false; alertSlot.textContent = errorMessage(err); }
+          }
+        });
+      }
+    </script>
   </body>
 </html>

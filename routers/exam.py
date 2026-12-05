@@ -88,7 +88,7 @@ def track_phases(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Ordered phases with unlock, examination and project state."""
+   
     track = track_service.get_track(db, track_id)
 
     return phase_service.phase_status(db, current_user.id, track)
@@ -100,7 +100,6 @@ def phase_mastery(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Course (module) proficiency score and level for this student."""
     module = _module_or_404(db, module_id)
 
     return phase_service.course_mastery(db, current_user.id, module)
@@ -187,7 +186,7 @@ def phase_exam(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """The 20 examination questions. Answers are never included."""
+   
     module = _module_or_404(db, module_id)
     exam = _open_exam(db, current_user, module)
 
@@ -201,7 +200,7 @@ def submit_exam(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Grade an examination on the server and record the attempt."""
+    
     module = _module_or_404(db, module_id)
     exam = _open_exam(db, current_user, module)
 

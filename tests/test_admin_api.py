@@ -317,7 +317,7 @@ def test_exercise_crud(client, db_session, make_user, auth_headers):
 
     listed = client.get(
         f"/admin/exercises?lesson_id={lesson.id}", headers=headers
-    ).json()
+    ).json()["items"]
     assert [item["id"] for item in listed] == [exercise_id]
 
     updated = client.patch(
@@ -333,7 +333,7 @@ def test_exercise_crud(client, db_session, make_user, auth_headers):
     assert client.delete(
         f"/admin/exercises/{exercise_id}", headers=headers
     ).status_code == 204
-    assert client.get("/admin/exercises", headers=headers).json() == []
+    assert client.get("/admin/exercises", headers=headers).json()["items"] == []
 
 
 
@@ -361,7 +361,7 @@ def test_project_crud(client, db_session, make_user, auth_headers):
 
     listed = client.get(
         f"/admin/projects?track_id={track.id}", headers=headers
-    ).json()
+    ).json()["items"]
     assert [item["title"] for item in listed] == ["Phase project"]
 
     updated = client.patch(
@@ -379,7 +379,7 @@ def test_project_crud(client, db_session, make_user, auth_headers):
     ).status_code == 204
     assert client.get(
         f"/admin/projects?track_id={track.id}", headers=headers
-    ).json() == []
+    ).json()["items"] == []
 
 
 
@@ -404,7 +404,7 @@ def test_badge_crud_and_validation(client, db_session, make_user, auth_headers):
     )
     assert created.status_code == 201, created.text
 
-    listed = client.get("/admin/badges", headers=headers).json()
+    listed = client.get("/admin/badges", headers=headers).json()["items"]
     assert "css-starter" in [badge["slug"] for badge in listed]
 
     updated = client.patch(
@@ -436,7 +436,7 @@ def test_badge_crud_and_validation(client, db_session, make_user, auth_headers):
         f"/admin/badges/{created.json()['id']}", headers=headers
     ).status_code == 204
     assert "css-starter" not in [
-        badge["slug"] for badge in client.get("/admin/badges", headers=headers).json()
+        badge["slug"] for badge in client.get("/admin/badges", headers=headers).json()["items"]
     ]
 
 

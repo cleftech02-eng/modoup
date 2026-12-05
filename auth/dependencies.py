@@ -61,7 +61,7 @@ def get_current_user(
         logger.warning("JWT validation failed: missing or invalid user id")
         raise error
 
-    # --- Revoked-token protection ----------------------------------------
+
     token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
 
     revoked_token = (

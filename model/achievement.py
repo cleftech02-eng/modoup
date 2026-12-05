@@ -35,6 +35,11 @@ class AchievementBadge(Base):
         CheckConstraint(
             "xp_reward >= 0", name="ck_achievement_badges_xp_non_negative"
         ),
+        Index(
+            "ix_achievement_badges_active_order",
+            "is_active",
+            "order_index",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)

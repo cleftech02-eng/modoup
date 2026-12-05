@@ -171,3 +171,64 @@ def security_notice_email(full_name: str, event: str) -> dict[str, str]:
 </p>
 """
     return {"subject": subject, "text": text, "html": _layout(subject, body)}
+
+def verification_email(full_name: str, link: str) -> dict[str, str]:
+    name = safe_html(full_name or "Learner")
+    safe_link = safe_html(link)
+    subject = "Verify your MODO UP email address"
+    text = (
+        f"Hi {full_name or 'Learner'},\n\n"
+        "Thanks for creating a MODO UP account. Please verify your email by "
+        f"opening this link:\n{link}\n\n"
+        "The link expires in 24 hours. If you did not create an account, you "
+        "can ignore this email.\n\n"
+        "Modo Up team"
+    )
+    body = f"""
+<h1 style="font-size:24px;margin:0 0 12px;color:{TEXT};">Verify your email</h1>
+<p style="font-size:16px;line-height:1.6;margin:0 0 16px;">Hi {name},</p>
+<p style="font-size:16px;line-height:1.6;margin:0 0 16px;">
+  Thanks for creating a MODO UP account. Click the button below to verify your
+  email address.
+</p>
+<a href="{safe_link}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:{PRIMARY};color:#ffffff;text-decoration:none;font-weight:600;">Verify email</a>
+<p style="font-size:13px;line-height:1.6;margin:16px 0 0;color:#6c757d;">
+  Or copy and paste this link into your browser:<br>{safe_link}
+</p>
+<p style="font-size:13px;line-height:1.6;margin:12px 0 0;color:#6c757d;">
+  This link expires in 24 hours.
+</p>
+"""
+    html_content = _layout(subject, body)
+    return {"subject": subject, "text": text, "html": html_content}
+
+
+def password_reset_email(full_name: str, link: str) -> dict[str, str]:
+    name = safe_html(full_name or "Learner")
+    safe_link = safe_html(link)
+    subject = "Reset your MODO UP password"
+    text = (
+        f"Hi {full_name or 'Learner'},\n\n"
+        "We received a request to reset your password. Open this link to choose "
+        f"a new password:\n{link}\n\n"
+        "The link expires in 1 hour and can only be used once. If you did not "
+        "request this, you can ignore this email.\n\n"
+        "Modo Up team"
+    )
+    body = f"""
+<h1 style="font-size:24px;margin:0 0 12px;color:{TEXT};">Reset your password</h1>
+<p style="font-size:16px;line-height:1.6;margin:0 0 16px;">Hi {name},</p>
+<p style="font-size:16px;line-height:1.6;margin:0 0 16px;">
+  We received a request to reset your password. Click the button below to choose
+  a new password.
+</p>
+<a href="{safe_link}" style="display:inline-block;padding:12px 18px;border-radius:10px;background:{PRIMARY};color:#ffffff;text-decoration:none;font-weight:600;">Reset password</a>
+<p style="font-size:13px;line-height:1.6;margin:16px 0 0;color:#6c757d;">
+  Or copy and paste this link into your browser:<br>{safe_link}
+</p>
+<p style="font-size:13px;line-height:1.6;margin:12px 0 0;color:#6c757d;">
+  This link expires in 1 hour and can only be used once.
+</p>
+"""
+    html_content = _layout(subject, body)
+    return {"subject": subject, "text": text, "html": html_content}

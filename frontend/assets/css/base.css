@@ -1,19 +1,19 @@
 :root {
- --navy: #07143d;
-  --deep-blue: #091a4c;
-  --blue: #1455ff;
-  --electric: #087cff;
-  --purple: #8125f5;
-  --violet: #a62bff;
+ --navy: #1f2b57;
+  --deep-blue: #24306a;
+  --blue: #4263eb;
+  --electric: #6b8cff;
+  --purple: #845ef7;
+  --violet: #b197fc;
   --lavender: #e9e1ff;
   --white: #ffffff;
 
   /* Neutrals */
-  --ink: #0b1440;
+  --ink: #212529;
   --ink-soft: #2c3766;
   --muted: #5f6a8f;
   --line: #e2dcf5;
-  --page: #f7f4ff;
+  --page: #f1f3f9;
   --surface: #ffffff;
 
   /* Status */
@@ -578,4 +578,241 @@ html.reduce-motion *::after {
   width: 44px;
   height: auto;
   flex: none;
+}
+
+/* ==========================================================================
+   MODO UP DESIGN SYSTEM ADDITIONS (Phase 1)
+   ========================================================================== */
+
+:root {
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-2xl: 32px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --duration-fast: 160ms;
+  --duration-base: 220ms;
+  --duration-slow: 320ms;
+  --ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-press: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Button extrusion */
+  --btn-primary-face: #4263eb;
+  --btn-primary-edge: #845ef7;
+  --btn-accent-face: #845ef7;
+  --btn-accent-edge: #b197fc;
+  --btn-success-face: #14b86a;
+  --btn-success-edge: #0f9f5a;
+  --btn-danger-face: #e8453c;
+  --btn-danger-edge: #c9342d;
+
+  /* Card elevation */
+  --card-shadow: 0 18px 42px rgba(14, 26, 74, 0.08);
+  --card-shadow-hover: 0 22px 52px rgba(14, 26, 74, 0.12);
+  --card-raised-shadow: 0 24px 56px rgba(20, 85, 255, 0.12);
+}
+
+/* 3D raised button system */
+.btn {
+  position: relative;
+  transform: translateY(0);
+  transition: transform var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard);
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(2px);
+}
+
+.btn:active::after {
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.btn--primary {
+  background: var(--btn-primary-face);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 0 var(--btn-primary-edge), 0 12px 24px rgba(66, 99, 235, 0.32);
+}
+
+.btn--primary:hover {
+  box-shadow: 0 10px 0 var(--btn-primary-edge), 0 16px 30px rgba(66, 99, 235, 0.38);
+}
+
+.btn--primary:active {
+  box-shadow: 0 3px 0 var(--btn-primary-edge), 0 6px 12px rgba(66, 99, 235, 0.28);
+}
+
+.btn--secondary {
+  background: #fff;
+  color: var(--blue);
+  border: 1px solid rgba(66, 99, 235, 0.22);
+  box-shadow: 0 6px 0 rgba(66, 99, 235, 0.12);
+}
+
+.btn--accent {
+  background: var(--btn-accent-face);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 0 var(--btn-accent-edge), 0 12px 24px rgba(132, 94, 247, 0.32);
+}
+
+.btn--outline {
+  background: transparent;
+  color: var(--blue);
+  border: 2px solid var(--blue);
+  box-shadow: none;
+}
+
+.btn--ghost {
+  background: rgba(66, 99, 235, 0.08);
+  color: var(--blue);
+  border: 0;
+  box-shadow: none;
+}
+
+.btn--success {
+  background: var(--btn-success-face);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 0 var(--btn-success-edge), 0 12px 24px rgba(20, 184, 106, 0.3);
+}
+
+.btn--danger {
+  background: var(--btn-danger-face);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 0 var(--btn-danger-edge), 0 12px 24px rgba(232, 69, 60, 0.3);
+}
+
+.btn--icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: var(--radius-md);
+}
+
+.btn--compact {
+  padding: 0.5rem 0.9rem;
+  font-size: 0.85rem;
+  height: auto;
+}
+
+.btn--lg,
+.btn--hero {
+  padding: 1rem 1.6rem;
+  font-size: 1.05rem;
+  border-radius: var(--radius-lg);
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(66, 99, 235, 0.55);
+  outline-offset: 3px;
+}
+
+/* Card design system */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  padding: var(--space-6);
+  box-shadow: var(--card-shadow);
+  border: 1px solid rgba(66, 99, 235, 0.08);
+}
+
+.card--interactive {
+  transition: transform var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
+  cursor: pointer;
+}
+
+.card--interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--card-shadow-hover);
+}
+
+.card--interactive:active {
+  transform: translateY(0);
+}
+
+.card--raised {
+  box-shadow: var(--card-raised-shadow);
+  border-color: rgba(66, 99, 235, 0.16);
+}
+
+.card--accent {
+  border-top: 4px solid var(--blue);
+}
+
+.card__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin-bottom: var(--space-2);
+}
+
+.card__text {
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .card--interactive {
+    transition: none;
+  }
+  .btn:hover,
+  .card--interactive:hover {
+    transform: none;
+  }
+}
+
+
+/* Destructive alias for the design system. */
+.btn--destructive {
+  background: var(--btn-danger-face);
+  color: #fff;
+  border: 0;
+  box-shadow: 0 8px 0 var(--btn-danger-edge), 0 12px 24px rgba(232, 69, 60, 0.3);
 }

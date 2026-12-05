@@ -1,17 +1,3 @@
-/**
- * Centralised API client.
- *
- * Every network call in the UI goes through `request()`, which owns:
- *   - the base URL (see config.js),
- *   - the Authorization header,
- *   - timeouts and offline errors,
- *   - turning FastAPI's `detail` payloads into readable messages,
- *   - a single 401 hook so an expired session logs out consistently.
- *
- * Only endpoints that exist in the deployed FastAPI app are listed here; see
- * the OpenAPI document at https://modoup-1.onrender.com/openapi.json.
- */
-
 import { API_BASE, REQUEST_TIMEOUT } from "./config.js";
 
 export class ApiError extends Error {
@@ -220,6 +206,14 @@ export const authApi = {
     return request("/auth/recovery/email/request", { method: "POST", body: input, auth: false });
   },
 
+  resendVerification(input) {
+    return request("/auth/verification/resend", { method: "POST", body: input, auth: false });
+  },
+
+  verifyEmail(token) {
+    return request(`/auth/verify-email?token=${encodeURIComponent(token)}`, { method: "GET", auth: false });
+  },
+
   confirmEmailReset(input) {
     return request("/auth/recovery/email/confirm", { method: "POST", body: input, auth: false });
   },
@@ -348,7 +342,7 @@ export const adminApi = {
   },
 
   tracks() {
-    return request("/admin/tracks");
+    return request("/admin/tracks?page=1&page_size=100");
   },
 
   issueRecovery(input) {

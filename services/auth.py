@@ -90,34 +90,33 @@ def secrets_suffix() -> str:
 
 
 def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]:
-    """Create a local account immediately, without email verification.
+    """Create a local account in an unverified state.
 
-    Returns ``(user, recovery_code)``. The recovery code is only generated for
-    accounts created without an email address.
+    Returns ``(user, None)``. Verification is completed through the email link
+    flow; recovery codes are not issued during normal registration.
     """
 
-    username = normalize_username(user_data.username)
+    email = str(user_data.email).strip().lower()
 
-    if username_taken(db, username):
-        raise ValueError("That username is already taken.")
+    if email_taken(db, email):
+        raise ValueError("That email is already registered.")
 
-    email = user_data.email
+    username = user_data.username
 
-    if email is not None:
-        email = str(email).strip().lower()
+    if username:
+        username = normalize_username(username)
 
-        if email_taken(db, email):
-            raise ValueError("That email is already registered.")
-
-    if not email:
-        email = None
+        if username_taken(db, username):
+            raise ValueError("That username is already taken.")
+    else:
+        username = generate_username_from_email(db, email)
 
     new_user = User(
         full_name=user_data.full_name.strip(),
         username=username,
         email=email,
         password_hash=hash_password(user_data.password),
-        is_verified=True,
+        is_verified=False,
         auth_provider="local",
         hp=100,
         level=1,
@@ -144,18 +143,32 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
         if username_taken(db, username):
             raise ValueError("That username is already taken.")
 
-        if email and email_taken(db, email):
+        if email_taken(db, email):
             raise ValueError("That email is already registered.")
 
         raise ValueError("Could not create the account. Please try again.")
 
-    # Every account receives a recovery code. Email recovery is an additional
-    # option that depends on a verified, working provider, so the code is the
-    # guaranteed fallback and no account is left without a recovery method.
-    recovery_code = issue_recovery_code(db, new_user)
+    # Issue a verification token and send the verification email. Email
+    # delivery must never block registration, but auth emails do not depend on
+    # marketing preferences.
+    try:
+        from services import email_verification as ev_service
+        from services import email_service
+        from services.email_templates import verification_email
 
-    db.commit()
-    db.refresh(new_user)
+        token = ev_service.issue_email_verification(db, new_user)
+        link = ev_service.build_verification_link(token)
+        message = verification_email(new_user.full_name, link)
+        email_service.send_email(
+            to=new_user.email,
+            subject=message["subject"],
+            text=message["text"],
+            html=message["html"],
+            event_type="email_verification",
+            recipient_ref=str(new_user.id),
+        )
+    except Exception:  # noqa: BLE001
+        pass
 
     # Platform welcome email is optional and must never block registration.
     try:
@@ -165,7 +178,7 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
     except Exception:  # noqa: BLE001
         pass
 
-    return new_user, recovery_code
+    return new_user, None
 
 
 def authenticate_local_user(db: Session, identifier: str, password: str) -> User | None:

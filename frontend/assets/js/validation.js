@@ -37,12 +37,13 @@ export function validateRegistration({ fullName, username, email, password, conf
     errors.fullName = "Enter your full name (at least 2 characters).";
   }
 
-  if (!username || !isUsername(username)) {
+  if (username && String(username).trim() && !isUsername(username)) {
     errors.username = "Choose a username (3-32 letters, numbers, . _ or -).";
   }
 
-  // Email is optional: only validate when supplied.
-  if (email && String(email).trim() && !isEmail(email)) {
+  if (!email || !String(email).trim()) {
+    errors.email = "Enter your email address.";
+  } else if (!isEmail(email)) {
     errors.email = "Enter a valid email address.";
   }
 

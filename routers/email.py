@@ -1,12 +1,10 @@
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
-
 from database import get_db
 from services import communication_service
 
 router = APIRouter(tags=["Email"])
-
 
 @router.get("/email/unsubscribe", response_class=HTMLResponse)
 def unsubscribe(token: str = Query(..., min_length=10), db: Session = Depends(get_db)):
