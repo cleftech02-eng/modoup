@@ -9,7 +9,6 @@ from auth.password import hash_password
 from auth.jwt import create_access_token
 from schemes.user import UserCreate
 from services.google_auth import verify_google_token
-from services.recovery_service import issue_recovery_code
 
 logger = logging.getLogger(__name__)
 
@@ -89,11 +88,11 @@ def secrets_suffix() -> str:
     return str(secrets.randbelow(100000))
 
 
-def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]:
+def register_user(db: Session, user_data: UserCreate) -> User:
     """Create a local account in an unverified state.
 
-    Returns ``(user, None)``. Verification is completed through the email link
-    flow; recovery codes are not issued during normal registration.
+    Verification is completed through the emailed link; recovery codes are no
+    longer part of the password-recovery process.
     """
 
     email = str(user_data.email).strip().lower()
@@ -161,8 +160,8 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
         if not allowed:
             logger.warning("verification_email_link_request_cooldown user_id=%s", new_user.id)
         else:
-            token = ev_service.issue_email_verification(db, new_user)
-            link = ev_service.build_verification_link(token)
+            raw_token = ev_service.generate_email_verification_token()
+            link = ev_service.build_verification_link(raw_token)
             message = verification_email(new_user.full_name, link)
             result = email_service.send_email(
                 to=new_user.email,
@@ -180,6 +179,15 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
                     new_user.id,
                     getattr(result, "error", None),
                 )
+            else:
+                try:
+                    ev_service.store_email_verification(db, new_user, raw_token)
+                except Exception as exc:  # noqa: BLE001
+                    logger.warning(
+                        "verification_token_store_failed user_id=%s error=%s",
+                        new_user.id,
+                        type(exc).__name__,
+                    )
     except Exception:  # noqa: BLE001
         logger.warning("verification_email_delivery_exception user_id=%s", new_user.id)
 
@@ -191,7 +199,7 @@ def register_user(db: Session, user_data: UserCreate) -> tuple[User, str | None]
     except Exception:  # noqa: BLE001
         pass
 
-    return new_user, None
+    return new_user
 
 
 def authenticate_local_user(db: Session, identifier: str, password: str) -> User | None:
@@ -298,28 +306,3 @@ def authenticate_google_user(
         raise ValueError("Could not create Google account. Please try again.")
 
     return new_user, create_access_token(new_user.id, new_user.token_version)
-
-
-def ensure_recovery_code(db: Session, user: User) -> tuple[User, str | None]:
-    """Issue a recovery code only when the account does not already have one.
-
-    Never silently replaces an existing code; callers must use the explicit
-    rotation endpoint (which requires the current password) for that.
-    """
-
-    from model import RecoveryCode
-
-    existing = (
-        db.query(RecoveryCode)
-        .filter(RecoveryCode.user_id == user.id)
-        .first()
-    )
-
-    if existing is not None:
-        return user, None
-
-    code = issue_recovery_code(db, user)
-
-    db.commit()
-
-    return user, code

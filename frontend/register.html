@@ -25,6 +25,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="assets/css/auth-flip.css" />
+    <link rel="stylesheet" href="assets/css/motion.css" />
   </head>
   <body data-auth-initial="signup">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -48,7 +49,7 @@
           <img class="brand__mark" src="assets/img/logo-mark.png" alt="Modo Up logo" />
           <span>Modo Up</span>
         </div>
-        <h1 class="hl"><span class="sr-only">Make your next move.</span><span class="hl__stage" aria-hidden="true"></span></h1>
+        <h1 class="hl"><span class="sr-only">Learn new skills. Build real projects. Challenge your limits.</span><span class="hl__stage" aria-hidden="true"></span></h1>
         <p class="sub">Learn new skills. Build with others. Level up together.</p>
         <div class="bar"></div>
         <div class="stage">
@@ -64,8 +65,12 @@
             </div>
             <div class="hero-m">
               <div class="platform"></div>
-              <div class="m-float">
-                <img id="heroM" src="assets/img/hero-m.png" alt="" />
+              <p class="mascot-say" data-mascot-say aria-live="polite" hidden></p>
+              <div class="m-float" data-mascot data-mood="arriving">
+                <div class="mascot">
+                  <span class="mascot__ring" aria-hidden="true"></span>
+                  <img id="heroM" src="assets/img/modo-bear.png" alt="Modo Up's bear mascot waving hello" width="1024" height="1024" />
+                </div>
               </div>
             </div>
           </div>
@@ -102,5 +107,6 @@
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
     <script type="module" src="assets/js/pages/auth-combined.js"></script>
+    <script type="module" src="assets/js/motion.js"></script>
   </body>
 </html>

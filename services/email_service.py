@@ -8,6 +8,7 @@ on this module being configured.
 import hashlib
 import html
 import logging
+import os
 import secrets
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +18,23 @@ import requests
 from config import get_settings
 
 logger = logging.getLogger(__name__)
+
+
+def _config(name: str, default: str = "") -> str:
+    """Read email configuration at delivery time.
+
+    Render injects secrets as environment variables. Reading them when a
+    message is sent keeps delivery correct even when the process started before
+    the values were available, without ever logging the values.
+    """
+
+    value = os.environ.get(name)
+
+    if value is None:
+        value = getattr(get_settings(), name, default)
+
+    return str(value or "").strip()
+
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 RESEND_API_URL = "https://api.resend.com/emails"
@@ -39,16 +57,15 @@ class EmailDeliveryResult:
 
 
 def _provider_name() -> str:
-    settings = get_settings()
-    configured_provider = (getattr(settings, "EMAIL_PROVIDER", "") or "").strip().lower()
+    configured_provider = _config("EMAIL_PROVIDER").lower()
 
     if configured_provider in {"brevo", "resend"}:
         return configured_provider
 
-    if getattr(settings, "BREVO_API_KEY", "") and getattr(settings, "MAIL_FROM", ""):
+    if _config("BREVO_API_KEY") and _config("MAIL_FROM"):
         return "brevo"
 
-    if getattr(settings, "RESEND_API_KEY", "") and getattr(settings, "MAIL_FROM", ""):
+    if _config("RESEND_API_KEY") and _config("MAIL_FROM"):
         return "resend"
 
     return ""
@@ -59,14 +76,13 @@ def email_provider() -> str:
 
 
 def email_configured() -> bool:
-    settings = get_settings()
     provider = _provider_name()
 
     if provider == "brevo":
-        return bool(settings.BREVO_API_KEY and settings.MAIL_FROM)
+        return bool(_config("BREVO_API_KEY") and _config("MAIL_FROM"))
 
     if provider == "resend":
-        return bool(settings.RESEND_API_KEY and settings.MAIL_FROM)
+        return bool(_config("RESEND_API_KEY") and _config("MAIL_FROM"))
 
     return False
 
@@ -81,13 +97,11 @@ def _safe_error_text(value: Any) -> str:
 
 
 def _brevo_payload(to: str, subject: str, text: str, html_content: str) -> dict[str, Any]:
-    settings = get_settings()
-
-    sender_name = (getattr(settings, "MAIL_FROM_NAME", "") or "Modo Up").strip()
+    sender_name = _config("MAIL_FROM_NAME") or "Modo Up"
 
     return {
         "sender": {
-            "email": settings.MAIL_FROM,
+            "email": _config("MAIL_FROM"),
             "name": sender_name,
         },
         "to": [{"email": to}],
@@ -98,10 +112,8 @@ def _brevo_payload(to: str, subject: str, text: str, html_content: str) -> dict[
 
 
 def _resend_payload(to: str, subject: str, text: str, html_content: str) -> dict[str, Any]:
-    settings = get_settings()
-
     return {
-        "from": settings.MAIL_FROM,
+        "from": _config("MAIL_FROM"),
         "to": [to],
         "subject": subject,
         "text": text,
@@ -130,7 +142,6 @@ def send_email(
     if not email_configured():
         return EmailDeliveryResult(ok=False, provider=_provider_name(), error="not_configured")
 
-    settings = get_settings()
     provider = _provider_name()
     html_content = html or text
     ref = recipient_ref or _recipient_reference(to)
@@ -140,7 +151,7 @@ def send_email(
             response = requests.post(
                 BREVO_API_URL,
                 headers={
-                    "api-key": settings.BREVO_API_KEY,
+                    "api-key": _config("BREVO_API_KEY"),
                     "Content-Type": "application/json",
                     "Accept": "application/json",
                 },
@@ -151,7 +162,7 @@ def send_email(
             response = requests.post(
                 RESEND_API_URL,
                 headers={
-                    "Authorization": f"Bearer {settings.RESEND_API_KEY}",
+                    "Authorization": f"Bearer {_config('RESEND_API_KEY')}",
                     "Content-Type": "application/json",
                 },
                 json=_resend_payload(to, subject, text, html_content),
@@ -219,9 +230,7 @@ def send_email(
 
 
 def build_reset_link(token: str) -> str:
-    settings = get_settings()
-
-    base = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
+    base = (_config("FRONTEND_URL") or "https://modoup.vercel.app").rstrip("/")
 
     return f"{base}/reset-password.html?token={token}"
 

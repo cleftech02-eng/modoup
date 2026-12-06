@@ -3,10 +3,9 @@ import uuid
 import pytest
 
 from auth.password import hash_password
-from model import User, RecoveryCode
+from model import User
 from services import auth as auth_service
 from services import email_service
-from services import recovery_service
 
 
 def _signup(client, username=None, email=None, password="Password123!"):
@@ -24,7 +23,7 @@ def _signup(client, username=None, email=None, password="Password123!"):
     return client.post("/auth/signup", json=payload), username, email
 
 
-def _create_user(db_session, username=None, email=None, password="Password123!", verified=True, with_recovery=False):
+def _create_user(db_session, username=None, email=None, password="Password123!", verified=True):
     username = username or f"user-{uuid.uuid4().hex[:12]}"
     email = email or f"{username}-{uuid.uuid4().hex[:8]}@example.com"
 
@@ -42,20 +41,17 @@ def _create_user(db_session, username=None, email=None, password="Password123!",
     db_session.commit()
     db_session.refresh(user)
 
-    code = None
-    if with_recovery:
-        code = recovery_service.issue_recovery_code(db_session, user)
-        db_session.commit()
-
-    return user, username, email, code
+    return user, username, email
 
 
 def test_registration_without_email(client):
-    response, username, email = _signup(client, email=None)
-    # email helper always supplies one, so force omission here
     response = client.post(
         "/auth/signup",
-        json={"full_name": "Tester", "username": f"noemail-{uuid.uuid4().hex[:8]}", "password": "Password123!"},
+        json={
+            "full_name": "Tester",
+            "username": f"noemail-{uuid.uuid4().hex[:8]}",
+            "password": "Password123!",
+        },
     )
 
     assert response.status_code == 422
@@ -71,7 +67,8 @@ def test_registration_with_email(client):
 
     assert body["email"] == email
     assert body["has_email"] is True
-    assert body.get("recovery_code") is None
+    assert "recovery_code" not in body
+    assert "has_recovery_code" not in body
 
 
 def test_duplicate_username_rejected(client):
@@ -102,7 +99,7 @@ def test_username_login(client, db_session):
     username = f"loginu-{uuid.uuid4().hex[:12]}"
     password = "Password123!"
 
-    user, _, _, _ = _create_user(db_session, username=username, password=password, verified=True)
+    _create_user(db_session, username=username, password=password, verified=True)
 
     login = client.post(
         "/auth/login",
@@ -117,7 +114,7 @@ def test_email_login(client, db_session):
     email = f"logine-{uuid.uuid4().hex}@example.com"
     password = "Password123!"
 
-    user, _, _, _ = _create_user(db_session, email=email, password=password, verified=True)
+    _create_user(db_session, email=email, password=password, verified=True)
 
     login = client.post(
         "/auth/login",
@@ -136,139 +133,6 @@ def test_invalid_login_is_generic(client):
 
     assert response.status_code == 401
     assert "incorrect" in response.json()["detail"].lower()
-
-
-def test_recovery_code_verification_and_one_time_use(client, db_session):
-    user, username, email, code = _create_user(db_session, with_recovery=True)
-
-    assert user.recovery_code is not None if hasattr(user, "recovery_code") else True
-
-    new_password = "NewPassword456!"
-
-    reset = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": code,
-            "new_password": new_password,
-            "confirm_password": new_password,
-        },
-    )
-
-    assert reset.status_code == 200, reset.text
-
-    db_session.refresh(user)
-    assert db_session.query(RecoveryCode).filter(RecoveryCode.user_id == user.id).first() is None
-
-    reuse = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": code,
-            "new_password": "Another789!",
-            "confirm_password": "Another789!",
-        },
-    )
-
-    assert reuse.status_code == 400
-
-
-def test_invalid_recovery_code_rejected(client, db_session):
-    username = f"inv-{uuid.uuid4().hex[:12]}"
-
-    _create_user(db_session, username=username, with_recovery=True)
-
-    reset = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF",
-            "new_password": "NewPassword456!",
-            "confirm_password": "NewPassword456!",
-        },
-    )
-
-    assert reset.status_code == 400
-
-
-def test_recovery_code_replacement(client, db_session):
-    password = "Password123!"
-    user, username, email, original_code = _create_user(db_session, password=password, with_recovery=True, verified=True)
-
-    login = client.post(
-        "/auth/login", data={"username": username, "password": password}
-    )
-
-    assert login.status_code == 200
-    token = login.json()["access_token"]
-
-    new = client.post(
-        "/auth/recovery/code/rotate",
-        json={"current_password": password},
-        headers={"Authorization": f"Bearer {token}"},
-    )
-
-    assert new.status_code == 200, new.text
-    replacement_code = new.json()["recovery_code"]
-    assert replacement_code != original_code
-
-    old_reset = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": original_code,
-            "new_password": "X" * 10,
-            "confirm_password": "X" * 10,
-        },
-    )
-
-    assert old_reset.status_code == 400
-
-    reset = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": replacement_code,
-            "new_password": "NewPassword456!",
-            "confirm_password": "NewPassword456!",
-        },
-    )
-
-    assert reset.status_code == 200
-
-
-def test_recovery_rate_limiting(client, db_session, monkeypatch):
-    from services import security_service
-
-    monkeypatch.setattr(security_service, "MAX_ATTEMPTS", 2)
-    monkeypatch.setattr(security_service, "LOCKOUT_HOURS", 1)
-
-    username = f"rl-{uuid.uuid4().hex[:12]}"
-
-    _create_user(db_session, username=username, with_recovery=True)
-
-    for _ in range(2):
-        client.post(
-            "/auth/recovery/reset",
-            json={
-                "identifier": username,
-                "recovery_code": "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF",
-                "new_password": "NewPassword456!",
-                "confirm_password": "NewPassword456!",
-            },
-        )
-
-    blocked = client.post(
-        "/auth/recovery/reset",
-        json={
-            "identifier": username,
-            "recovery_code": "AAAA-BBBB-CCCC-DDDD-EEEE-FFFF",
-            "new_password": "NewPassword456!",
-            "confirm_password": "NewPassword456!",
-        },
-    )
-
-    assert blocked.status_code == 429
 
 
 def test_password_reset_with_verified_email_where_configured(client, monkeypatch):
@@ -329,14 +193,12 @@ def test_email_reset_confirm_flow(client, db_session, monkeypatch):
     new_login = client.post(
         "/auth/login", data={"username": email, "password": new_password}
     )
-    # New account may still be unverified; reset marks verified.
-    assert new_login.status_code == 200
+    # Password reset does not verify the email address, so the account remains
+    # subject to the verification policy.
+    assert new_login.status_code == 403
 
 
-def test_existing_user_login_compatibility(client, db_session):
-    from model import User
-    from auth.password import hash_password
-
+def test_unverified_email_account_cannot_log_in(client, db_session):
     user = User(
         full_name="Legacy",
         email="Legacy@Example.com",
@@ -355,7 +217,7 @@ def test_existing_user_login_compatibility(client, db_session):
         data={"username": "legacy@example.com", "password": "Password123!"},
     )
 
-    assert login.status_code == 200
+    assert login.status_code == 403
 
 
 def test_google_authentication(client, monkeypatch):
@@ -378,9 +240,6 @@ def test_google_authentication(client, monkeypatch):
 
 
 def test_existing_user_progress_remains_intact(client, db_session):
-    from model import User
-    from auth.password import hash_password
-
     user = User(
         full_name="Progress",
         username="progress-user",
@@ -400,10 +259,3 @@ def test_existing_user_progress_remains_intact(client, db_session):
     assert user.hp == 77
     assert user.level == 4
     assert user.xp == 1234
-
-
-def test_recovery_code_no_expiry_attribute(client, db_session):
-    user, username, email, code = _create_user(db_session, with_recovery=True)
-
-    assert code is not None
-    assert "-" in code

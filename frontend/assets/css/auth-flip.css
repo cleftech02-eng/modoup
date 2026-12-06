@@ -139,3 +139,148 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(1.3rem,3.6vh,1.9rem);
 /* ---- Google slot (auth-flip pages) ---- */
 .google-slot { width: 100%; min-width: 0; overflow: hidden; }
 .google-slot iframe { max-width: 100%; }
+
+/* ---- Official bear mascot (signup) ---- */
+.m-float[data-mascot] {
+  position: relative;
+  z-index: 2;
+  width: min(72%, 310px);
+  margin-top: -2%;
+  transform-origin: 50% 85%;
+  filter: drop-shadow(0 22px 38px rgba(20, 50, 160, 0.55));
+}
+
+.mascot {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 34px;
+  overflow: hidden;
+  border: 1px solid rgba(130, 150, 255, 0.45);
+  background: radial-gradient(120% 100% at 50% 0%, #1b2a6b 0%, #0b1030 72%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 0 44px rgba(60, 100, 255, 0.35);
+  animation: mascot-idle 5.5s ease-in-out infinite;
+}
+
+.mascot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mascot__ring {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(closest-side, rgba(139, 61, 255, 0.55), transparent 70%);
+}
+
+.mascot-say {
+  position: absolute;
+  top: 1%;
+  left: 50%;
+  z-index: 3;
+  max-width: 76%;
+  margin: 0;
+  padding: 0.35rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid rgba(130, 150, 255, 0.5);
+  background: rgba(12, 18, 52, 0.94);
+  color: #e8ecff;
+  font-size: clamp(0.66rem, 1.9vh, 0.8rem);
+  line-height: 1.35;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  transform: translate(-50%, -6px);
+  opacity: 0;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.mascot-say:not([hidden]) {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.m-float[data-mood="arriving"] .mascot {
+  animation: mascot-pop 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.m-float[data-mood="curious"] .mascot {
+  animation: mascot-curious 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.m-float[data-mood="playful"] .mascot {
+  animation: mascot-playful 850ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.m-float[data-mood="shy"] .mascot {
+  animation: mascot-shy 1200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.m-float[data-mood="celebrate"] .mascot {
+  animation: mascot-celebrate 900ms cubic-bezier(0.22, 0.61, 0.36, 1) 2 both;
+}
+
+.m-float[data-mood="celebrate"] .mascot__ring {
+  animation: mascot-glow 900ms ease-out 2 both;
+}
+
+@keyframes mascot-idle {
+  0%, 100% { transform: translateY(-2.2%) rotate(-1.2deg); }
+  50% { transform: translateY(2.2%) rotate(1.2deg); }
+}
+
+@keyframes mascot-pop {
+  0% { opacity: 0; transform: translateY(16%) scale(0.86); }
+  60% { opacity: 1; transform: translateY(-2%) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes mascot-curious {
+  0% { transform: none; }
+  40% { transform: rotate(5deg) translateX(4%) scale(1.02); }
+  100% { transform: rotate(4deg) translateX(4%); }
+}
+
+@keyframes mascot-playful {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-5%) rotate(-4deg); }
+  55% { transform: translateY(1%) rotate(3deg) scale(1.03); }
+  80% { transform: translateY(-2%) rotate(-2deg); }
+}
+
+@keyframes mascot-shy {
+  0% { transform: none; }
+  35% { transform: rotate(-9deg) translateX(-4%) scale(0.97); }
+  72% { transform: rotate(-8deg) translateX(-4%) scale(0.97); }
+  100% { transform: none; }
+}
+
+@keyframes mascot-celebrate {
+  0% { transform: none; }
+  20% { transform: translateY(-12%) scale(1.06) rotate(-3deg); }
+  45% { transform: translateY(0) scale(0.98); }
+  65% { transform: translateY(-7%) scale(1.04) rotate(3deg); }
+  100% { transform: none; }
+}
+
+@keyframes mascot-glow {
+  0% { opacity: 0; transform: scale(0.7); }
+  40% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-float[data-mascot] .mascot,
+  .m-float[data-mascot] .mascot__ring,
+  .mascot-say {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

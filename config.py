@@ -29,9 +29,8 @@ class Settings(BaseSettings):
     TEST_DATABASE_URL: str = ""
     FRONTEND_URL: str = "https://modoup.vercel.app"
     # Optional email delivery. Brevo is the preferred provider; Resend remains
-    # available for rollback when EMAIL_PROVIDER=resend. When the selected
-    # provider is not configured, email stays disabled and auth remains
-    # recovery-code only.
+    # available for rollback when EMAIL_PROVIDER=resend. Password recovery is
+    # email-only, so a missing provider means reset links cannot be delivered.
     BREVO_API_KEY: str = ""
     BREVO_WEBHOOK_SECRET: str = ""
     RESEND_API_KEY: str = ""

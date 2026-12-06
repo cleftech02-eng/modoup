@@ -157,45 +157,6 @@ function renderTracks(result) {
     .join("");
 }
 
-const recoveryButton = document.querySelector("[data-recovery-submit]");
-
-if (recoveryButton) {
-  recoveryButton.addEventListener("click", async () => {
-    const resultSlot = document.querySelector("[data-recovery-result]");
-
-    const payload = {
-      identifier: document.querySelector("[data-recovery-identifier]").value.trim(),
-      verification_method: document.querySelector("[data-recovery-method]").value.trim(),
-      reason: document.querySelector("[data-recovery-reason]").value.trim(),
-      verification_confirmed: Boolean(document.querySelector("[data-recovery-confirm]")?.checked),
-      verification_notes: document.querySelector("[data-recovery-notes]").value.trim() || null,
-    };
-
-    if (!payload.identifier || !payload.verification_method || !payload.reason) {
-      if (resultSlot) {
-        resultSlot.hidden = false;
-        resultSlot.textContent = "Identifier, verification method and reason are required.";
-      }
-
-      return;
-    }
-
-    try {
-      const result = await adminApi.issueRecovery(payload);
-
-      if (resultSlot) {
-        resultSlot.hidden = false;
-        resultSlot.textContent = `${result.message}\nAudit #${result.audit_id}\nNew code: ${result.recovery_code}`;
-      }
-    } catch (error) {
-      if (resultSlot) {
-        resultSlot.hidden = false;
-        resultSlot.textContent = errorMessage(error);
-      }
-    }
-  });
-}
-
 const announcementButton = document.querySelector("[data-announcement-submit]");
 
 if (announcementButton) {

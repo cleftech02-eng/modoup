@@ -7,18 +7,14 @@ import {
   setBusy,
   setFieldError,
   showAlert,
-  wirePasswordToggle,
 } from "../ui.js";
-import { passwordProblems } from "../validation.js";
 
 mountAuthStory({
   highlight: "next move.",
-  text: "Recover access and get back to learning.",
+  text: "Enter your email and we will send a secure link to reset your password.",
 });
 
 hydrateIcons();
-
-document.querySelectorAll("[data-password-toggle]").forEach(wirePasswordToggle);
 
 const form = document.querySelector("[data-recovery-form]");
 const alertSlot = document.querySelector("[data-alert]");
@@ -33,10 +29,10 @@ form.addEventListener("submit", async (event) => {
   clearFieldErrors(form);
   showAlert(alertSlot, "");
 
-  const email = (form.identifier && form.identifier.value || "").trim();
+  const email = (form.email && form.email.value ? form.email.value : "").trim();
 
   if (!email) {
-    setFieldError(form, "identifier", "Enter your email address.");
+    setFieldError(form, "email", "Enter your email address.");
     return;
   }
 
@@ -46,40 +42,22 @@ form.addEventListener("submit", async (event) => {
 
   try {
     const result = await authApi.requestEmailReset({ identifier: email });
-    showAlert(alertSlot, (result && result.message) || "If the account exists, a reset link has been sent.", "info");
+    showAlert(
+      alertSlot,
+      (result && result.message) || "If an account exists, a reset link has been sent.",
+      "info",
+    );
   } catch (error) {
     if (error && error.status === 429) {
-      showAlert(alertSlot, "Too many password reset requests. Please try again later.", "error");
+      showAlert(alertSlot, errorMessage(error), "error");
     } else {
-      showAlert(alertSlot, errorMessage(error) || "Could not request a reset link.", "error");
+      showAlert(
+        alertSlot,
+        errorMessage(error) || "Could not request a reset link.",
+        "error",
+      );
     }
   } finally {
     setBusy(button, false);
   }
 });
-
-const emailButton = document.querySelector("[data-email-request]");
-
-if (emailButton) {
-  emailButton.addEventListener("click", async () => {
-    const input = document.querySelector("[data-email-input]");
-    const identifier = (input && input.value.trim()) || "";
-
-    if (!identifier) {
-      showAlert(alertSlot, "Enter an email address.", "error");
-      return;
-    }
-
-    setBusy(emailButton, true, "Sending...");
-
-    try {
-      const result = await authApi.requestEmailReset({ identifier });
-
-      showAlert(alertSlot, (result && result.message) || "If the account exists, a reset link has been sent.", "info");
-    } catch (error) {
-      showAlert(alertSlot, errorMessage(error) || "Could not request a reset link.", "error");
-    } finally {
-      setBusy(emailButton, false);
-    }
-  });
-}

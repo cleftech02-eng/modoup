@@ -1,7 +1,6 @@
 import {
   achievementApi,
   activityApi,
-  authApi,
   errorMessage,
   profileApi,
 } from "../api.js";
@@ -314,32 +313,6 @@ function wireSecurityActions(profile, currentUser) {
     setBusy(signOut, true, "Signing out...");
     await logout();
   });
-
-  const rotateButton = document.querySelector("[data-rotate-recovery-code]");
-
-  if (rotateButton) {
-    rotateButton.addEventListener("click", async () => {
-      const currentPassword = window.prompt("Enter your current password to replace your recovery code:");
-
-      if (!currentPassword) return;
-
-      setBusy(rotateButton, true, "Replacing...");
-
-      try {
-        const result = await authApi.rotateRecoveryCode({
-          current_password: currentPassword,
-        });
-
-        window.alert(
-          `${result.message}\n\nNew recovery code:\n${result.recovery_code}`,
-        );
-      } catch (error) {
-        toast(errorMessage(error), "error");
-      } finally {
-        setBusy(rotateButton, false);
-      }
-    });
-  }
 
   const deleteAccount = document.querySelector("[data-delete-account]");
 

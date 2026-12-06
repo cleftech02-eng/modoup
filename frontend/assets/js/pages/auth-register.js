@@ -44,7 +44,7 @@ redirectIfSignedIn().then((signedIn) => {
   });
 });
 
-function showSuccess({ email, recoveryCode }) {
+function showSuccess({ email }) {
   form.hidden = true;
   successPanel.hidden = false;
 
@@ -52,43 +52,14 @@ function showSuccess({ email, recoveryCode }) {
     ? `Your account for <strong>${escapeHtml(email)}</strong> is ready.`
     : "Your account is ready.";
 
-  const recoveryBlock = recoveryCode
-    ? `
-      <div class="auth-status__code">
-        <p class="auth-note" style="text-align:left">
-          Save this recovery code somewhere safe. It is shown only once and is
-          the only way to reset your password without an email.
-        </p>
-        <div class="auth-field" style="margin:.6rem 0">
-          <input type="text" readonly value="${escapeHtml(recoveryCode)}" />
-        </div>
-        <button class="btn btn--ghost btn--block" type="button" data-copy-code>Copy code</button>
-      </div>
-    `
-    : "";
-
   successPanel.innerHTML = `
     <div class="auth-status">
       <span class="auth-status__icon">${icon("check")}</span>
       <h2>Account created</h2>
       <p>${emailLine} You can now log in.</p>
-      ${recoveryBlock}
       <a class="btn btn--brand btn--block" href="login.html">Go to log in</a>
     </div>
   `;
-
-  const copyButton = successPanel.querySelector("[data-copy-code]");
-
-  if (copyButton) {
-    copyButton.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(recoveryCode);
-        copyButton.textContent = "Copied";
-      } catch {
-        copyButton.textContent = "Copy failed";
-      }
-    });
-  }
 }
 
 form.addEventListener("submit", async (event) => {
@@ -133,7 +104,6 @@ form.addEventListener("submit", async (event) => {
 
     showSuccess({
       email: (data.email || "").trim().toLowerCase(),
-      recoveryCode: result && result.recovery_code,
     });
   } catch (error) {
     if (error.status === 400) {

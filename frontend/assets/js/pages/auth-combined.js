@@ -16,7 +16,13 @@ import {
 import { isEmail, isUsername, passwordProblems, validateRegistration } from "../validation.js";
 
 // ---------- Headline rotation ----------
-const PHRASES = ["Make your|*next* move.", "Build your|*future*.", "Level up|your *skills*.", "Your next chapter|starts *here*.", "Learn. Build.|*Compete*."];
+const PHRASES = [
+  "Learn new|*skills*.",
+  "Build real|*projects*.",
+  "Challenge|your *limits*.",
+  "Compete with|*friends*.",
+  "Level up your|*future*.",
+];
 const INTERVAL = 4000;
 
 function initHeadline() {
@@ -28,6 +34,10 @@ function initHeadline() {
   const lines = [...stage.children];
   let cur = 0;
   if (lines[0]) lines[0].classList.add("is-active");
+
+  // Reduced motion: keep the first phrase on screen instead of rotating.
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
   setInterval(() => {
     if (document.hidden) return;
     const prev = cur;
@@ -178,12 +188,107 @@ function wireForgot() {
   });
 }
 
+// ---------- Mascot ----------
+let celebrateMascot = () => {};
+
+function initMascot() {
+  const frame = document.querySelector("[data-mascot]");
+  if (!frame) return;
+
+  const say = document.querySelector("[data-mascot-say]");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let moodTimer = 0;
+  let sayTimer = 0;
+  let lastTyping = 0;
+
+  const speak = (text, hold = 4200) => {
+    if (!say) return;
+    window.clearTimeout(sayTimer);
+    if (!text) {
+      say.hidden = true;
+      return;
+    }
+    say.textContent = text;
+    say.hidden = false;
+    sayTimer = window.setTimeout(() => {
+      say.hidden = true;
+    }, hold);
+  };
+
+  const setMood = (mood, duration = 0) => {
+    window.clearTimeout(moodTimer);
+    frame.dataset.mood = mood;
+    if (duration > 0 && !reduced.matches) {
+      moodTimer = window.setTimeout(() => {
+        frame.dataset.mood = "idle";
+      }, duration);
+    }
+  };
+
+  const react = (mood, message, duration = 1100) => {
+    setMood(mood, duration);
+    if (message) speak(message);
+  };
+
+  setMood("arriving");
+  speak("Hi, I'm Mimo. Let's level up!", 5200);
+  window.setTimeout(() => {
+    if (frame.dataset.mood === "arriving") setMood("idle");
+  }, 1000);
+
+  const signup = document.getElementById("signup");
+  const login = document.getElementById("login");
+
+  const fields = {
+    name: signup && signup.elements.name,
+    email: signup && signup.elements.email,
+    password: signup && signup.elements.password,
+    identifier: login && login.elements.identifier,
+    loginPassword: login && login.elements.password,
+  };
+
+  fields.name?.addEventListener("focus", () => react("curious", "Great name!"));
+  fields.email?.addEventListener("focus", () => react("curious", "I'll keep that safe."));
+  fields.password?.addEventListener("focus", () => react("playful", "Make it strong!"));
+  fields.identifier?.addEventListener("focus", () => react("curious", "Welcome back!"));
+  fields.loginPassword?.addEventListener("focus", () => react("playful", "Good to see you!"));
+
+  [fields.name, fields.email, fields.password].forEach((input) => {
+    input?.addEventListener("input", () => {
+      const now = Date.now();
+      if (now - lastTyping < 900) return;
+      lastTyping = now;
+      react(input === fields.password ? "playful" : "curious", null, 700);
+    });
+  });
+
+  // The mascot artwork is a single image, so a hidden password makes the bear
+  // turn away instead of pretending to cover eyes it does not have.
+  document.addEventListener("click", (event) => {
+    const eye = event.target.closest("[data-eye]");
+    if (!eye) return;
+    const input = eye.parentElement && eye.parentElement.querySelector("input");
+    if (!input) return;
+    if (input.type === "password") react("shy", "Okay, I won't peek!", 1500);
+    else react("playful", "Peekaboo!", 900);
+  });
+
+  celebrateMascot = () => {
+    setMood("celebrate");
+    speak("You're in! Let's go!", 6000);
+    window.setTimeout(() => {
+      if (frame.dataset.mood === "celebrate") setMood("idle");
+    }, 1900);
+  };
+}
+
 function showSuccess({ email }) {
   const form = document.getElementById("signup");
   const successPanel = document.querySelector("[data-success]");
   if (!form || !successPanel) return;
   form.hidden = true;
   successPanel.hidden = false;
+  celebrateMascot();
   const emailLine = email ? `We sent a verification link to <strong>${escapeHtml(email)}</strong>.` : "We sent a verification link to your email.";
   successPanel.innerHTML = `
     <div class="auth-status">
@@ -343,6 +448,7 @@ wireEyeButtons(document);
 wireSwitchButtons();
 wireForgot();
 initHeadline();
+initMascot();
 
 // alert slot: insert into each face? We'll add a shared alert at top of flip? Instead place alert inside forms? Existing forms expect data-alert. Create an alert element inside each face before form.
 // Simpler: add alert element to each face.

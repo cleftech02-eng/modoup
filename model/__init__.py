@@ -11,7 +11,6 @@ from .auth_attempt import AuthAttempt
 from .email_verification import EmailVerification
 from .email_send_limit import EmailSendLimit
 from .password_reset import PasswordReset
-from .recovery_code import RecoveryCode
 from .recovery_audit import RecoveryAudit
 from .email_delivery import EmailDeliveryEvent
 from .revoked_token import RevokedToken
@@ -55,7 +54,6 @@ __all__ = [
     "EmailVerification",
     "EmailSendLimit",
     "PasswordReset",
-    "RecoveryCode",
     "RecoveryAudit",
     "RevokedToken",
     "LearningTrack",

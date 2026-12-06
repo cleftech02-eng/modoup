@@ -1,0 +1,179 @@
+/* ==========================================================================
+   Modo Up motion system
+   Dependency-free entrance, scroll-reveal and interaction motion.
+   Everything is transform/opacity only and respects prefers-reduced-motion.
+   ========================================================================== */
+
+:root {
+  --mp-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --mp-dur: 560ms;
+}
+
+@keyframes mp-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mp-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- page entry / route exit ---- */
+body.mp-entering {
+  animation: mp-page-in 520ms var(--mp-ease) both;
+}
+
+body.mp-leaving {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 150ms ease, transform 150ms ease;
+  pointer-events: none;
+}
+
+/* ---- scroll reveal ---- */
+[data-mp-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity var(--mp-dur) var(--mp-ease),
+    transform var(--mp-dur) var(--mp-ease);
+  transition-delay: var(--mp-delay, 0ms);
+}
+
+[data-mp-reveal].mp-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Content that must stay readable when JS or observers are unavailable. */
+html:not(.mp-motion) [data-mp-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---- interactive feedback ---- */
+.btn,
+.google-button {
+  transition:
+    transform 180ms var(--mp-ease),
+    box-shadow 180ms var(--mp-ease),
+    background-color var(--speed, 220ms) var(--ease, ease),
+    color var(--speed, 220ms) var(--ease, ease);
+}
+
+.btn:hover:not(:disabled),
+.google-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn:active:not(:disabled),
+.google-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.card,
+.hero-card,
+.realm-card,
+.track-card,
+.lesson-card,
+.achievement-card,
+.badge-card,
+.quick-link {
+  transition:
+    transform 260ms var(--mp-ease),
+    box-shadow 260ms var(--mp-ease),
+    border-color 260ms var(--mp-ease);
+}
+
+@media (hover: hover) {
+  .card:hover,
+  .hero-card:hover,
+  .realm-card:hover,
+  .track-card:hover,
+  .lesson-card:hover,
+  .achievement-card:hover,
+  .badge-card:hover,
+  .quick-link:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 22px 48px rgba(14, 26, 74, 0.16);
+  }
+}
+
+/* XP / progress bars ease to their real value instead of jumping. */
+.progress__bar,
+.hud__bar > i,
+.meter__bar,
+[data-mp-progress] {
+  transition: width 900ms var(--mp-ease);
+}
+
+/* Modals, dropdowns and toasts appear rather than snap. */
+.toast,
+[role="dialog"],
+.modal,
+.dropdown,
+.profile-menu,
+.popover {
+  animation: mp-pop 240ms var(--mp-ease) both;
+}
+
+/* ---- accessibility ---- */
+@media (prefers-reduced-motion: reduce) {
+  body.mp-entering,
+  body.mp-leaving {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  [data-mp-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .btn:hover,
+  .btn:active,
+  .google-button:hover,
+  .google-button:active,
+  .card:hover,
+  .hero-card:hover,
+  .realm-card:hover,
+  .track-card:hover,
+  .lesson-card:hover,
+  .achievement-card:hover,
+  .badge-card:hover,
+  .quick-link:hover {
+    transform: none !important;
+  }
+
+  .toast,
+  [role="dialog"],
+  .modal,
+  .dropdown,
+  .profile-menu,
+  .popover {
+    animation: none !important;
+  }
+
+  .progress__bar,
+  .hud__bar > i,
+  .meter__bar,
+  [data-mp-progress] {
+    transition: none !important;
+  }
+}

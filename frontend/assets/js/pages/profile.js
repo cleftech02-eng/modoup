@@ -207,7 +207,7 @@ function renderStats(profile, rankResult) {
         (stat) => `
       <div class="stat">
         <span class="stat__icon">${icon(stat.icon)}</span>
-        <span class="stat__value">${escapeHtml(stat.value)}</span>
+        <span class="stat__value" data-counter>${escapeHtml(stat.value)}</span>
         <span class="stat__label">${escapeHtml(stat.label)}</span>
       </div>`,
       )

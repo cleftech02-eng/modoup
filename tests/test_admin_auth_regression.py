@@ -46,7 +46,6 @@ ADMIN_ROUTES = [
     ("GET", "/admin/students"),
     ("GET", "/admin/students/1/progress"),
     ("GET", "/admin/stats"),
-    ("POST", "/admin/recovery/issue"),
     ("POST", "/admin/announcements"),
 ]
 

@@ -47,17 +47,6 @@ class UserOut(BaseModel):
     is_verified: bool = False
     is_admin: bool = False
     has_email: bool = False
-    has_recovery_code: bool = False
-
-
-class SignupOut(UserOut):
-    """Signup response.
-
-    ``recovery_code`` carries the plaintext exactly once, and only for accounts
-    created without an email address. It is never returned again.
-    """
-
-    recovery_code: str | None = None
 
 
 class Token(BaseModel):

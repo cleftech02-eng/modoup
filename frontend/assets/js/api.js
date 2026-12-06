@@ -194,14 +194,6 @@ export const authApi = {
     });
   },
 
-  recoveryReset(input) {
-    return request("/auth/recovery/reset", { method: "POST", body: input, auth: false });
-  },
-
-  rotateRecoveryCode(input) {
-    return request("/auth/recovery/code/rotate", { method: "POST", body: input });
-  },
-
   requestEmailReset(input) {
     return request("/auth/recovery/email/request", { method: "POST", body: input, auth: false });
   },
@@ -343,10 +335,6 @@ export const adminApi = {
 
   tracks() {
     return request("/admin/tracks?page=1&page_size=100");
-  },
-
-  issueRecovery(input) {
-    return request("/admin/recovery/issue", { method: "POST", body: input });
   },
 
   sendAnnouncement(input) {

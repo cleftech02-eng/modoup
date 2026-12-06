@@ -19,13 +19,22 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def issue_email_verification(db: Session, user: User) -> str:
-    """Issue (or replace) a verification token for ``user``. Returns plaintext."""
-    raw_token = secrets.token_urlsafe(32)
+def generate_email_verification_token() -> str:
+    """Generate a cryptographically secure plaintext verification token."""
+    return secrets.token_urlsafe(32)
 
-    existing = db.query(EmailVerification).filter(
-        EmailVerification.user_id == user.id
-    ).first()
+
+def store_email_verification(db: Session, user: User, raw_token: str) -> None:
+    """Replace the user's verification token only after delivery acceptance."""
+    token_hash = _hash_token(raw_token)
+    expires_at = datetime.now(timezone.utc) + VERIFICATION_TOKEN_TTL
+
+    existing = (
+        db.query(EmailVerification)
+        .filter(EmailVerification.user_id == user.id)
+        .with_for_update()
+        .first()
+    )
 
     if existing is not None:
         db.delete(existing)
@@ -34,23 +43,31 @@ def issue_email_verification(db: Session, user: User) -> str:
     db.add(
         EmailVerification(
             user_id=user.id,
-            token_hash=_hash_token(raw_token),
-            expires_at=datetime.now(timezone.utc) + VERIFICATION_TOKEN_TTL,
+            token_hash=token_hash,
+            expires_at=expires_at,
         )
     )
     db.commit()
 
+
+def issue_email_verification(db: Session, user: User) -> str:
+    """Generate, store, and return a verification token."""
+    raw_token = generate_email_verification_token()
+    store_email_verification(db, user, raw_token)
     return raw_token
 
 
 def consume_email_verification(db: Session, token: str) -> User | None:
-    """Validate and consume a verification token. Returns the user or None."""
+    """Atomically validate and consume a verification token."""
     if not token:
         return None
 
-    record = db.query(EmailVerification).filter(
-        EmailVerification.token_hash == _hash_token(token)
-    ).first()
+    record = (
+        db.query(EmailVerification)
+        .filter(EmailVerification.token_hash == _hash_token(token))
+        .with_for_update()
+        .first()
+    )
 
     if record is None or record.used_at is not None:
         return None
@@ -64,6 +81,7 @@ def consume_email_verification(db: Session, token: str) -> User | None:
 
     user = db.query(User).filter(User.id == record.user_id).first()
     if user is None:
+        db.rollback()
         return None
 
     record.used_at = datetime.now(timezone.utc)
@@ -83,23 +101,3 @@ def build_verification_link(token: str) -> str:
     base = (getattr(settings, "FRONTEND_URL", "") or "").rstrip("/")
 
     return f"{base}/verify-email.html?token={token}"
-
-
-def resend_allowed(db: Session, user: User) -> bool:
-    record = db.query(EmailVerification).filter(
-        EmailVerification.user_id == user.id
-    ).first()
-
-    if record is None:
-        return True
-
-    if record.used_at is not None:
-        return False
-
-    # Allow resend after a short cooldown.
-    cooldown = timedelta(minutes=1)
-    created_at = record.created_at
-    if created_at.tzinfo is None:
-        created_at = created_at.replace(tzinfo=timezone.utc)
-
-    return datetime.now(timezone.utc) - created_at >= cooldown

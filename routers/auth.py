@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 from auth.dependencies import get_current_user, oauth2_scheme
@@ -13,23 +13,12 @@ from auth.password import verify_password
 from config import get_settings
 from database import get_db
 from model import EmailVerification, RevokedToken, User
-from schemes.user import SignupOut, Token, UserCreate, UserOut
-from schemes.auth import (
-    EmailRecoveryConfirm,
-    EmailRecoveryRequest,
-    RecoveryCodeOut,
-    RecoveryResetRequest,
-    RotateRecoveryCodeRequest,
-)
+from schemes.user import Token, UserCreate, UserOut
+from schemes.auth import EmailRecoveryConfirm, EmailRecoveryRequest
 from services import auth
 from services.email_service import build_reset_link, email_configured, send_email
 from services import email_verification as email_verification_service
-from services.password_reset import consume_password_reset, issue_password_reset
-from services.recovery_service import (
-    consume_recovery_code,
-    issue_recovery_code,
-    reset_with_recovery_code,
-)
+from services.password_reset import consume_password_reset
 from services.security_service import (
     check_rate_limit,
     get_client_ip,
@@ -45,7 +34,6 @@ settings = get_settings()
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 LOGIN_ACTION = "login"
-RECOVERY_ACTION = "recovery"
 
 
 class GoogleAuthRequest(BaseModel):
@@ -59,7 +47,7 @@ def root():
 
 @router.post(
     "/signup",
-    response_model=SignupOut,
+    response_model=UserOut,
     status_code=status.HTTP_201_CREATED,
 )
 def signup(
@@ -89,12 +77,9 @@ def signup(
         )
 
     try:
-        user, recovery_code = auth.register_user(db, data)
+        user = auth.register_user(db, data)
 
-        return SignupOut(
-            **UserOut.model_validate(user).model_dump(),
-            recovery_code=recovery_code,
-        )
+        return UserOut.model_validate(user)
 
     except ValueError as error:
         raise HTTPException(
@@ -141,24 +126,15 @@ def login(
             detail="Incorrect username or password",
         )
 
-        # New accounts created through standard registration remain unverified
-    # until the email link is consumed. Legacy accounts without a pending
-    # verification record are not locked out during the transition.
+    # New accounts created through standard registration remain unverified
+    # until the email link is consumed. Unverified accounts with an email on
+    # file cannot sign in until verification completes. Accounts without an
+    # email (legacy username-only accounts) remain allowed.
     if not user.is_verified and user.email:
-        pending = (
-            db.query(EmailVerification)
-            .filter(
-                EmailVerification.user_id == user.id,
-                EmailVerification.used_at.is_(None),
-            )
-            .first()
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email not verified. Please check your inbox or resend the verification link.",
         )
-
-        if pending is not None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Email not verified. Please check your inbox or resend the verification link.",
-            )
 
     reset_attempts(db, LOGIN_ACTION, identifier)
 
@@ -248,117 +224,25 @@ def google_login(
 
 
 
-@router.post("/recovery/reset")
-def recovery_reset(
-    data: RecoveryResetRequest,
-    db: Session = Depends(get_db),
-):
-    """Reset a password using a one-time recovery code (no email required)."""
-
-    identifier = str(data.identifier or "").strip().lower()
-
-    if data.new_password != data.confirm_password:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Passwords do not match",
-        )
-
-    maybe_cleanup_rate_limits(db)
-
-    allowed, retry_after = check_rate_limit(db, RECOVERY_ACTION, identifier)
-
-    if not allowed:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many failed attempts. Please try again later.",
-            headers={"Retry-After": str(retry_after)},
-        )
-
-    success = reset_with_recovery_code(
-        db, identifier, data.recovery_code, data.new_password
-    )
-
-    if not success:
-        blocked = record_failed_attempt(db, RECOVERY_ACTION, identifier)
-
-        if blocked:
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Too many failed attempts. Please try again later.",
-            )
-
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid recovery code or account",
-        )
-
-    reset_attempts(db, RECOVERY_ACTION, identifier)
-
-    return {"message": "Password updated. You can now log in."}
-
-
-@router.post("/recovery/code/ensure", response_model=RecoveryCodeOut)
-def ensure_recovery_code(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-
-
-    
-    user, code = auth.ensure_recovery_code(db, current_user)
-
-    if code is None:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A recovery code already exists. Use replace if needed.",
-        )
-
-    return RecoveryCodeOut(
-        recovery_code=code,
-        message="Save this recovery code somewhere safe. It will not be shown again.",
-    )
-
-
-@router.post("/recovery/code/rotate", response_model=RecoveryCodeOut)
-def rotate_recovery_code(
-    data: RotateRecoveryCodeRequest,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    if not current_user.password_hash or not verify_password(
-        data.current_password, current_user.password_hash
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect password",
-        )
-
-    new_code = issue_recovery_code(db, current_user)
-
-    db.commit()
-
-    return RecoveryCodeOut(
-        recovery_code=new_code,
-        message="Save this recovery code somewhere safe. It will not be shown again.",
-    )
-
-
-def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int]:
+def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int, bool]:
     user = auth.find_user_by_identifier(db, identifier)
 
     if user is None or not user.email:
-        return True, 0
+        return True, 0, False
 
-    from services.password_reset import issue_password_reset
+    from services.password_reset import (
+        generate_password_reset_token,
+        store_password_reset,
+    )
     from services.email_templates import password_reset_email
     from services.link_request_limits import release_link_request, reserve_link_request
 
     allowed, retry_after = reserve_link_request(db, "password_reset", user.email)
     if not allowed:
-        return False, retry_after
+        return False, retry_after, False
 
-    token = issue_password_reset(db, user)
-    link = build_reset_link(token)
+    raw_token = generate_password_reset_token()
+    link = build_reset_link(raw_token)
     message = password_reset_email(user.full_name, link)
 
     result = send_email(
@@ -377,8 +261,19 @@ def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int
             user.id,
             getattr(result, "error", None),
         )
+        return False, 0, True
 
-    return True, 0
+    try:
+        store_password_reset(db, user, raw_token)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "password_reset_token_store_failed user_id=%s error=%s",
+            user.id,
+            type(exc).__name__,
+        )
+        return False, 0, True
+
+    return True, 0, False
 
 
 @router.post("/recovery/email/request")
@@ -397,12 +292,18 @@ def email_recovery_request(
             "message": "If the account exists, a reset link has been sent."
         }
 
-    sent, retry_after = _issue_email_password_reset(db, identifier)
+    sent, retry_after, delivery_failed = _issue_email_password_reset(db, identifier)
 
-    if not sent:
+    if not sent and retry_after > 0:
         minutes = max(1, (retry_after + 59) // 60)
         return {
             "message": f"Too many password reset requests. Please try again in {minutes} minute(s)."
+        }
+
+    if not sent and delivery_failed:
+        return {
+            "message": "We could not send the reset link right now. Please try again later.",
+            "delivery_failed": True,
         }
 
     return {
@@ -433,7 +334,6 @@ def email_recovery_confirm(
 
     user.password_hash = hash_password(data.new_password)
     user.token_version = (user.token_version or 0) + 1
-    user.is_verified = True
     db.add(user)
     db.commit()
 
@@ -445,12 +345,12 @@ def email_recovery_confirm(
 # ---------------------------------------------------------------------------
 
 
-def _verification_resend(db: Session, email: str) -> tuple[bool, int]:
+def _verification_resend(db: Session, email: str) -> tuple[bool, int, bool]:
     user = auth.find_user_by_identifier(db, email)
 
     if user is None or not user.email or user.is_verified:
         # Preserve a consistent response without revealing account existence.
-        return True, 0
+        return True, 0, False
 
     from services import email_verification as ev_service
     from services.email_templates import verification_email
@@ -458,10 +358,10 @@ def _verification_resend(db: Session, email: str) -> tuple[bool, int]:
 
     allowed, retry_after = reserve_link_request(db, "email_verification", user.email)
     if not allowed:
-        return False, retry_after
+        return False, retry_after, False
 
-    token = ev_service.issue_email_verification(db, user)
-    link = ev_service.build_verification_link(token)
+    raw_token = ev_service.generate_email_verification_token()
+    link = ev_service.build_verification_link(raw_token)
     message = verification_email(user.full_name, link)
 
     result = send_email(
@@ -480,8 +380,19 @@ def _verification_resend(db: Session, email: str) -> tuple[bool, int]:
             user.id,
             getattr(result, "error", None),
         )
+        return False, 0, True
 
-    return True, 0
+    try:
+        ev_service.store_email_verification(db, user, raw_token)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "verification_token_store_failed user_id=%s error=%s",
+            user.id,
+            type(exc).__name__,
+        )
+        return False, 0, True
+
+    return True, 0, False
 
 
 @router.get("/verify-email")
@@ -524,12 +435,18 @@ def verification_resend(data: dict = Body(default={}), db: Session = Depends(get
     if not allowed:
         return {"message": "If the account exists, a verification link has been sent."}
 
-    sent, retry_after = _verification_resend(db, email)
+    sent, retry_after, delivery_failed = _verification_resend(db, email)
 
-    if not sent:
+    if not sent and retry_after > 0:
         minutes = max(1, (retry_after + 59) // 60)
         return {
             "message": f"Too many verification link requests. Please try again in {minutes} minute(s)."
+        }
+
+    if not sent and delivery_failed:
+        return {
+            "message": "We could not send the verification link right now. Please try again later.",
+            "delivery_failed": True,
         }
 
     return {"message": "If the account exists, a verification link has been sent."}

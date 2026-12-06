@@ -222,21 +222,8 @@ class User(Base):
         order_by="UserSkill.technology",
     )
 
-    recovery_code = relationship(
-        "RecoveryCode",
-        back_populates="user",
-        uselist=False,
-        cascade="all, delete-orphan",
-    )
-
     @property
     def has_email(self) -> bool:
         """Whether an email address is on file (it is optional)."""
 
         return bool(self.email)
-
-    @property
-    def has_recovery_code(self) -> bool:
-        """Whether a recovery code is stored. The code itself is never read out."""
-
-        return self.recovery_code is not None
