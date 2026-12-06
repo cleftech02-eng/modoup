@@ -115,6 +115,32 @@ class User(Base):
         nullable=False,
     )
 
+    # Optional differentiated administrator role. NULL means a regular learner.
+    # Existing boolean admins are treated as "super_admin".
+    admin_role: Mapped[str | None] = mapped_column(
+        String(32),
+        nullable=True,
+        default=None,
+    )
+
+    # Suspension / soft-deletion support. Suspended accounts cannot sign in.
+    is_suspended: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default="false",
+        nullable=False,
+    )
+
+    suspended_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
+    )
+
+    suspended_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     # Bumped after a password recovery so every token issued earlier stops
     # working. Tokens carry this value in their "ver" claim; older tokens
     # without the claim are treated as version 0.

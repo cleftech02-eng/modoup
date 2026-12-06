@@ -1,10 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from auth.dependencies import require_admin
 from database import get_db
 from model import (
     AchievementBadge,
+    AuditLog,
+    Realm,
     User,
     Exercise,
     LearningTrack,
@@ -45,6 +48,11 @@ from schemes.admin import (
     QuizPatch,
     TrackIn,
     TrackPatch,
+    UserPatch,
+    XpAdjustmentIn,
+    RealmIn,
+    RealmPatch,
+    AuditLogOut,
 )
 from services import badge_service
 from services import security_service
@@ -1009,6 +1017,14 @@ def student_progress(student_id: int, db: Session = Depends(get_db)):
 
 @router.get("/stats")
 def admin_stats(db: Session = Depends(get_db)):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    week_ago = now - timedelta(days=7)
+
+    total_users = db.query(User).count()
+    suspended = db.query(User).filter(User.is_suspended.is_(True)).count()
+
     return {
         "tracks": db.query(LearningTrack).count(),
         "modules": db.query(TrackModule).count(),
@@ -1016,11 +1032,22 @@ def admin_stats(db: Session = Depends(get_db)):
         "published_lessons": db.query(Lesson)
         .filter(Lesson.is_published.is_(True))
         .count(),
-        "students": db.query(User).count(),
+        "unpublished_lessons": db.query(Lesson)
+        .filter(Lesson.is_published.is_(False))
+        .count(),
+        "students": total_users,
+        "active_learners": db.query(User).filter(User.is_suspended.is_(False)).count(),
+        "inactive_learners": suspended,
+        "admins": db.query(User).filter(User.is_admin.is_(True)).count(),
         "lesson_completions": db.query(LessonCompletion).count(),
         "quiz_attempts": db.query(QuizAttempt).count(),
         "project_submissions": db.query(ProjectSubmission).count(),
+        "pending_project_reviews": db.query(ProjectSubmission)
+        .filter(ProjectSubmission.status == "submitted")
+        .count(),
         "badges_awarded": db.query(UserBadge).count(),
+        "xp_distributed": (db.query(func.coalesce(func.sum(User.xp), 0)).scalar() or 0),
+        "recent_registrations_7d": db.query(User).filter(User.created_at >= week_ago).count(),
     }
 
 @router.post("/announcements")
@@ -1054,3 +1081,500 @@ def send_platform_announcement(
         "subject": subject,
         **result,
     }
+# This file's contents are appended to routers/admin.py at build time by the agent.
+
+
+def _audit(
+    db: Session,
+    admin: User,
+    action: str,
+    target_type: str | None = None,
+    target_id: int | None = None,
+    previous_value=None,
+    new_value=None,
+    reason: str | None = None,
+) -> None:
+    import json
+
+    def _dump(value):
+        if value is None:
+            return None
+        if isinstance(value, str):
+            return value
+        try:
+            return json.dumps(value, default=str)
+        except Exception:
+            return str(value)
+
+    db.add(
+        AuditLog(
+            admin_user_id=admin.id,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            previous_value=_dump(previous_value),
+            new_value=_dump(new_value),
+            reason=reason,
+        )
+    )
+
+
+def _role_of(user: User) -> str:
+    if not user.is_admin:
+        return "learner"
+    return user.admin_role or "super_admin"
+
+
+@router.get("/users")
+def list_users(
+    q: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    level: int | None = Query(default=None),
+    role: str | None = Query(default=None),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(User)
+
+    if q:
+        like = f"%{q.strip()}%"
+        query = query.filter(
+            (User.full_name.ilike(like)) | (User.email.ilike(like)) | (User.username.ilike(like))
+        )
+
+    if status == "active":
+        query = query.filter(User.is_suspended.is_(False))
+    elif status == "suspended":
+        query = query.filter(User.is_suspended.is_(True))
+
+    if level is not None:
+        query = query.filter(User.level == level)
+
+    if role == "admin":
+        query = query.filter(User.is_admin.is_(True))
+    elif role == "learner":
+        query = query.filter(User.is_admin.is_(False))
+
+    total = query.count()
+    items = (
+        query.order_by(User.id)
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+        .all()
+    )
+
+    return {
+        "items": [
+            {
+                "id": u.id,
+                "full_name": u.full_name,
+                "username": u.username,
+                "email": u.email,
+                "avatar": u.avatar,
+                "xp": u.xp,
+                "level": u.level,
+                "is_verified": u.is_verified,
+                "is_admin": u.is_admin,
+                "admin_role": _role_of(u),
+                "is_suspended": u.is_suspended,
+                "suspended_reason": u.suspended_reason,
+                "created_at": u.created_at,
+                "completed_lessons": db.query(LessonCompletion)
+                .filter(LessonCompletion.user_id == u.id)
+                .count(),
+                "badges": db.query(UserBadge)
+                .filter(UserBadge.user_id == u.id)
+                .count(),
+            }
+            for u in items
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
+
+
+@router.get("/users/{user_id}")
+def get_user_detail(user_id: int, db: Session = Depends(get_db)):
+    user = _get(db, User, user_id, "User")
+    txns = (
+        db.query(XpTransaction)
+        .filter(XpTransaction.user_id == user.id)
+        .order_by(XpTransaction.created_at.desc())
+        .limit(50)
+        .all()
+    )
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "username": user.username,
+        "email": user.email,
+        "avatar": user.avatar,
+        "xp": user.xp,
+        "level": user.level,
+        "hp": user.hp,
+        "max_hp": user.max_hp,
+        "is_verified": user.is_verified,
+        "is_admin": user.is_admin,
+        "admin_role": _role_of(user),
+        "is_suspended": user.is_suspended,
+        "suspended_reason": user.suspended_reason,
+        "created_at": user.created_at,
+        "xp_transactions": [
+            {
+                "id": t.id,
+                "amount": t.amount,
+                "source_type": t.source_type,
+                "source_id": t.source_id,
+                "created_at": t.created_at,
+            }
+            for t in txns
+        ],
+    }
+
+
+@router.patch("/users/{user_id}")
+def update_user(
+    user_id: int,
+    data: UserPatch,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    user = _get(db, User, user_id, "User")
+
+    previous = {
+        "is_verified": user.is_verified,
+        "is_admin": user.is_admin,
+        "admin_role": user.admin_role,
+        "is_suspended": user.is_suspended,
+        "full_name": user.full_name,
+    }
+
+    if data.is_admin is False and user.is_admin:
+        other_admins = (
+            db.query(User)
+            .filter(User.is_admin.is_(True), User.id != user.id)
+            .count()
+        )
+        if other_admins == 0:
+            raise HTTPException(
+                status_code=400, detail="Cannot remove the last administrator"
+            )
+
+    if data.full_name is not None:
+        user.full_name = data.full_name
+    if data.is_verified is not None:
+        user.is_verified = data.is_verified
+    if data.is_admin is not None:
+        user.is_admin = data.is_admin
+        if not data.is_admin:
+            user.admin_role = None
+    if data.admin_role is not None:
+        user.admin_role = data.admin_role
+        if data.admin_role is not None:
+            user.is_admin = True
+    if data.is_suspended is not None:
+        user.is_suspended = data.is_suspended
+        if data.is_suspended:
+            from datetime import datetime, timezone
+
+            user.suspended_at = datetime.now(timezone.utc)
+            user.suspended_reason = data.suspended_reason
+        else:
+            user.suspended_at = None
+            user.suspended_reason = None
+    elif data.suspended_reason is not None:
+        user.suspended_reason = data.suspended_reason
+
+    db.commit()
+
+    _audit(
+        db,
+        admin,
+        "user.update",
+        target_type="user",
+        target_id=user.id,
+        previous_value=previous,
+        new_value={
+            "is_verified": user.is_verified,
+            "is_admin": user.is_admin,
+            "admin_role": user.admin_role,
+            "is_suspended": user.is_suspended,
+            "full_name": user.full_name,
+        },
+        reason=data.suspended_reason,
+    )
+    db.commit()
+
+    return {
+        "id": user.id,
+        "full_name": user.full_name,
+        "is_verified": user.is_verified,
+        "is_admin": user.is_admin,
+        "admin_role": _role_of(user),
+        "is_suspended": user.is_suspended,
+        "suspended_reason": user.suspended_reason,
+    }
+
+
+@router.delete("/users/{user_id}", status_code=204)
+def delete_user(
+    user_id: int,
+    hard: bool = Query(default=False),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    user = _get(db, User, user_id, "User")
+
+    if user.id == admin.id:
+        raise HTTPException(status_code=400, detail="Cannot delete your own account")
+
+    if user.is_admin:
+        other_admins = (
+            db.query(User)
+            .filter(User.is_admin.is_(True), User.id != user.id)
+            .count()
+        )
+        if other_admins == 0:
+            raise HTTPException(
+                status_code=400, detail="Cannot remove the last administrator"
+            )
+
+    if hard:
+        db.delete(user)
+    else:
+        user.is_suspended = True
+        from datetime import datetime, timezone
+
+        user.suspended_at = datetime.now(timezone.utc)
+        user.suspended_reason = "Soft-deleted by administrator"
+
+    _audit(
+        db,
+        admin,
+        "user.delete" if hard else "user.soft_delete",
+        target_type="user",
+        target_id=user_id,
+        previous_value={"is_suspended": False},
+        new_value={"hard": hard},
+    )
+    db.commit()
+
+
+@router.get("/users/{user_id}/xp")
+def user_xp_history(user_id: int, db: Session = Depends(get_db)):
+    _get(db, User, user_id, "User")
+    rows = (
+        db.query(XpTransaction)
+        .filter(XpTransaction.user_id == user_id)
+        .order_by(XpTransaction.created_at.desc())
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "amount": r.amount,
+            "source_type": r.source_type,
+            "source_id": r.source_id,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]
+
+
+@router.post("/users/{user_id}/xp/adjust")
+def adjust_user_xp(
+    user_id: int,
+    data: XpAdjustmentIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
+):
+    user = _get(db, User, user_id, "User")
+
+    if data.amount == 0:
+        raise HTTPException(status_code=400, detail="Amount must not be zero")
+
+    previous_xp = user.xp
+    previous_level = user.level
+    applied_amount = data.amount
+
+    if data.amount > 0:
+        from services import progress_service
+
+        txn = progress_service.award_xp(
+            db,
+            user_id=user.id,
+            amount=data.amount,
+            source_type=data.source_type,
+            source_id=0,
+        )
+        if txn is None:
+            import time
+
+            txn = progress_service.award_xp(
+                db,
+                user_id=user.id,
+                amount=data.amount,
+                source_type=data.source_type,
+                source_id=int(time.time() * 1000) % 1000000,
+            )
+        if txn is None:
+            raise HTTPException(status_code=409, detail="XP transaction conflict")
+    else:
+        amount = data.amount
+        # Clamp so the balance never goes negative; record the actual delta.
+        if amount < -user.xp:
+            amount = -user.xp
+        if amount == 0:
+            raise HTTPException(status_code=400, detail="Nothing to deduct")
+        applied_amount = amount
+        import time
+
+        txn = XpTransaction(
+            user_id=user.id,
+            amount=amount,
+            source_type=data.source_type,
+            source_id=int(time.time() * 1000) % 1000000,
+        )
+        db.add(txn)
+        try:
+            db.flush()
+        except Exception:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="XP transaction conflict")
+
+        new_xp = user.xp + amount
+        user.xp = new_xp
+        user.level = 1 + max(new_xp, 0) // 100
+
+    db.commit()
+    db.refresh(user)
+
+    _audit(
+        db,
+        admin,
+        "xp.adjust",
+        target_type="user",
+        target_id=user.id,
+        previous_value={"xp": previous_xp, "level": previous_level},
+        new_value={"xp": user.xp, "level": user.level, "amount": data.amount},
+        reason=data.reason,
+    )
+    db.commit()
+
+    return {
+        "user_id": user.id,
+        "xp": user.xp,
+        "level": user.level,
+        "amount": applied_amount,
+        "reason": data.reason,
+    }
+
+
+@router.get("/realms")
+def admin_list_realms(db: Session = Depends(get_db)):
+    return [
+        {
+            "id": r.id,
+            "name": r.name,
+            "slug": r.slug,
+            "description": r.description,
+            "order_index": r.order_index,
+            "is_published": getattr(r, "is_published", True),
+        }
+        for r in db.query(Realm).order_by(Realm.order_index, Realm.id).all()
+    ]
+
+
+@router.post("/realms", status_code=201)
+def admin_create_realm(data: RealmIn, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    if db.query(Realm).filter(Realm.slug == data.slug).first():
+        raise HTTPException(status_code=409, detail="Slug already exists")
+    realm = Realm(
+        name=data.name,
+        slug=data.slug,
+        description=data.description,
+        order_index=data.order_index,
+        image_url=data.image_url,
+        xp_reward=data.xp_reward,
+        is_available=data.is_available,
+    )
+    db.add(realm)
+    _commit(db, "A realm with that slug already exists")
+    db.refresh(realm)
+    _audit(db, admin, "realm.create", target_type="realm", target_id=realm.id, new_value=data.model_dump())
+    db.commit()
+    return {"id": realm.id, "name": realm.name, "slug": realm.slug}
+
+
+@router.patch("/realms/{realm_id}")
+def admin_update_realm(realm_id: int, data: RealmPatch, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    realm = _get(db, Realm, realm_id, "Realm")
+    previous = {"name": realm.name, "description": realm.description, "order_index": realm.order_index}
+    if data.name is not None:
+        realm.name = data.name
+    if data.description is not None:
+        realm.description = data.description
+    if data.order_index is not None:
+        realm.order_index = data.order_index
+    if data.is_published is not None and hasattr(realm, "is_published"):
+        realm.is_published = data.is_published
+    db.commit()
+    _audit(db, admin, "realm.update", target_type="realm", target_id=realm.id, previous_value=previous, new_value=data.model_dump(exclude_unset=True))
+    db.commit()
+    return {"id": realm.id, "name": realm.name, "slug": realm.slug}
+
+
+@router.delete("/realms/{realm_id}", status_code=204)
+def admin_delete_realm(realm_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    realm = _get(db, Realm, realm_id, "Realm")
+    from model import LearningTrack, Lesson
+
+    if db.query(LearningTrack).filter(LearningTrack.realm_id == realm_id).first() is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete a realm that still has learning tracks",
+        )
+    if db.query(Lesson).filter(Lesson.realm_id == realm_id).first() is not None:
+        raise HTTPException(
+            status_code=400,
+            detail="Cannot delete a realm that still has lessons",
+        )
+    db.delete(realm)
+    db.commit()
+    _audit(db, admin, "realm.delete", target_type="realm", target_id=realm_id)
+    db.commit()
+
+
+@router.get("/audit-logs")
+def list_audit_logs(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    query = db.query(AuditLog).order_by(AuditLog.created_at.desc())
+    total = query.count()
+    items = query.offset((page - 1) * page_size).limit(page_size).all()
+    return {
+        "items": [
+            {
+                "id": a.id,
+                "admin_user_id": a.admin_user_id,
+                "action": a.action,
+                "target_type": a.target_type,
+                "target_id": a.target_id,
+                "previous_value": a.previous_value,
+                "new_value": a.new_value,
+                "reason": a.reason,
+                "created_at": a.created_at,
+            }
+            for a in items
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size,
+    }
+

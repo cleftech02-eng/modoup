@@ -333,6 +333,57 @@ export const adminApi = {
     return request(`/admin/students?limit=${limit}&offset=${offset}`);
   },
 
+  users(params = {}) {
+    const qs = new URLSearchParams();
+    if (params.q) qs.set("q", params.q);
+    if (params.status) qs.set("status", params.status);
+    if (params.level) qs.set("level", params.level);
+    if (params.role) qs.set("role", params.role);
+    if (params.page) qs.set("page", params.page);
+    if (params.page_size) qs.set("page_size", params.page_size);
+    return request(`/admin/users?${qs.toString()}`);
+  },
+
+  user(id) {
+    return request(`/admin/users/${id}`);
+  },
+
+  updateUser(id, body) {
+    return request(`/admin/users/${id}`, { method: "PATCH", body });
+  },
+
+  deleteUser(id, hard = false) {
+    return request(`/admin/users/${id}?hard=${hard}`, { method: "DELETE" });
+  },
+
+  userXp(id) {
+    return request(`/admin/users/${id}/xp`);
+  },
+
+  adjustXp(id, body) {
+    return request(`/admin/users/${id}/xp/adjust`, { method: "POST", body });
+  },
+
+  auditLogs(page = 1, pageSize = 50) {
+    return request(`/admin/audit-logs?page=${page}&page_size=${pageSize}`);
+  },
+
+  realms() {
+    return request("/admin/realms");
+  },
+
+  createRealm(body) {
+    return request("/admin/realms", { method: "POST", body });
+  },
+
+  updateRealm(id, body) {
+    return request(`/admin/realms/${id}`, { method: "PATCH", body });
+  },
+
+  deleteRealm(id) {
+    return request(`/admin/realms/${id}`, { method: "DELETE" });
+  },
+
   tracks() {
     return request("/admin/tracks?page=1&page_size=100");
   },

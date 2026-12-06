@@ -144,10 +144,12 @@ def login(
             detail="Incorrect username or password",
         )
 
-    # New accounts created through standard registration remain unverified
-    # until the email link is consumed. Unverified accounts with an email on
-    # file cannot sign in until verification completes. Accounts without an
-    # email (legacy username-only accounts) remain allowed.
+    if getattr(user, "is_suspended", False):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This account has been suspended. Please contact support.",
+        )
+
     if not user.is_verified and user.email:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -247,15 +249,9 @@ def _issue_email_password_reset(
     identifier: str,
     background: BackgroundTasks | None = None,
 ) -> str:
-    """Queue an email-only reset and return the internal outcome.
+    
 
-    The reason is for server logs only. The HTTP response never varies with
-    it, so a caller cannot learn whether an address belongs to an account.
-    Delivery happens after the response, and the token is stored only once the
-    provider accepts the message, so a failed send cannot replace a link the
-    user can still use.
-    """
-
+    
     user = auth.find_user_by_identifier(db, identifier)
 
     if user is None or not user.email:
@@ -298,9 +294,6 @@ def email_recovery_request(
 ):
     identifier = str(data.identifier or "").strip()
 
-    # Every branch below returns the same body. Abuse protection and delivery
-    # still run, but the response cannot be used to test whether an address is
-    # registered, throttled or broken at the provider.
     try:
         maybe_cleanup_rate_limits(db)
 
@@ -349,22 +342,12 @@ def email_recovery_confirm(
     return {"message": "Password updated. You can now log in."}
 
 
-# ---------------------------------------------------------------------------
-# Email verification endpoints
-# ---------------------------------------------------------------------------
-
 
 def _issue_verification_email(
     db: Session,
     email: str,
     background: BackgroundTasks | None = None,
 ) -> str:
-    """Queue a verification link and return the internal outcome.
-
-    A registered-but-unverified account, an already-verified account and an
-    unknown address all produce the same public response; the outcome below is
-    logged and never returned.
-    """
 
     user = auth.find_user_by_identifier(db, email)
 
@@ -443,10 +426,6 @@ def verification_resend(
 ):
     email = str((data or {}).get("email", "")).strip()
 
-    # One body for every outcome. An unknown address, an account that is
-    # already verified, a throttled request and a queued message answer
-    # identically, so this endpoint cannot be used to test account existence.
-    # The rate limits still run, and delivery failures are logged only.
     try:
         maybe_cleanup_rate_limits(db)
 
@@ -482,9 +461,6 @@ def verify_email_resend_alias(
     return verification_resend(background, data, db)
 
 
-# ---------------------------------------------------------------------------
-# Password reset aliases
-# ---------------------------------------------------------------------------
 
 
 @router.post("/password-reset/request")

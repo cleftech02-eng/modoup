@@ -81,10 +81,10 @@ def get_current_user(
         logger.warning("JWT validation failed: user not found")
         raise error
 
-    # --- Session generation ----------------------------------------------
-    # A password recovery bumps the stored version, so tokens minted before it
-    # stop working even though their signature is still valid. Tokens issued
-    # before this claim existed carry no "ver" and map to version 0.
+    if getattr(user, "is_suspended", False):
+        logger.warning("JWT validation failed: suspended account")
+        raise error
+
     try:
         token_version = int(payload.get("ver", 0))
     except (TypeError, ValueError):

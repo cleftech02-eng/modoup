@@ -1,7 +1,12 @@
 import threading
 import uuid
 
-from database import SessionLocal
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
+from config import get_settings as _gs
+_TEST_DB_URL = _gs().TEST_DATABASE_URL or _gs().DATABASE_URL
+_engine = create_engine(_TEST_DB_URL, pool_pre_ping=True)
+SessionLocal = lambda: Session(bind=_engine)
 from model import User
 from auth.password import hash_password
 from services.password_reset import (

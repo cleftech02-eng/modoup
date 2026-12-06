@@ -3,7 +3,6 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 import logging
-
 from model import Activity, User
 from auth.password import hash_password
 from auth.jwt import create_access_token
@@ -59,7 +58,7 @@ def find_user_by_identifier(db: Session, identifier: str) -> User | None:
 
 
 def generate_username_from_email(db: Session, email: str) -> str:
-    """Derive a unique username from an email address, with a numeric suffix."""
+
 
     local_part = (email or "").split("@", 1)[0].lower()
     base = re.sub(r"[^a-z0-9_.-]", "", local_part) or "player"
@@ -147,9 +146,7 @@ def register_user(db: Session, user_data: UserCreate) -> User:
 
         raise ValueError("Could not create the account. Please try again.")
 
-    # Issue a verification token and send the verification email. Email
-    # delivery must never block registration, but auth emails do not depend on
-    # marketing preferences.
+    
     try:
         from services import email_verification as ev_service
         from services import email_service
@@ -217,13 +214,7 @@ def authenticate_local_user(db: Session, identifier: str, password: str) -> User
 
 
 def _link_google_identity(user: User, google_id: str) -> bool:
-    """Attach a verified Google identity to an account with the same email.
-
-    Google has already proven control of the mailbox (``email_verified`` is
-    checked before this runs), so linking is safe and avoids a duplicate
-    account. A different Google id on the record is a genuine conflict.
-    """
-
+    
     if user.google_id is not None:
         return user.google_id == google_id
 
@@ -240,7 +231,7 @@ def authenticate_google_user(
     db: Session,
     google_token: str,
 ) -> tuple[User, str]:
-    """Verify a Google ID token and return the matching MODO UP session."""
+    
 
     google_user = verify_google_token(google_token)
 
@@ -254,11 +245,15 @@ def authenticate_google_user(
     user = db.query(User).filter(User.google_id == google_id).first()
 
     if user:
+        if getattr(user, "is_suspended", False):
+            raise ValueError("This account has been suspended.")
         return user, create_access_token(user.id, user.token_version)
 
     existing_user = db.query(User).filter(User.email == email).first()
 
     if existing_user:
+        if getattr(existing_user, "is_suspended", False):
+            raise ValueError("This account has been suspended.")
         if not _link_google_identity(existing_user, google_id):
             raise ValueError(
                 "This email is already linked to a different Google account."

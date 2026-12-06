@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from pydantic import BaseModel, Field
 class TrackIn(BaseModel):
@@ -248,3 +249,50 @@ class ProjectReviewIn(BaseModel):
     status: str
     score: int | None = Field(default=None, ge=0, le=100)
     feedback: str | None = None
+
+
+class UserPatch(BaseModel):
+    is_verified: bool | None = None
+    is_admin: bool | None = None
+    admin_role: str | None = None
+    is_suspended: bool | None = None
+    suspended_reason: str | None = None
+    full_name: str | None = None
+
+
+class XpAdjustmentIn(BaseModel):
+    amount: int = Field(..., description="Signed XP amount; negative to deduct")
+    reason: str = Field(min_length=1, max_length=500)
+    source_type: str = Field(default="admin_adjustment", min_length=1, max_length=40)
+
+
+class RealmIn(BaseModel):
+    name: str = Field(min_length=1, max_length=50)
+    slug: str = Field(min_length=1, max_length=50, pattern="^[a-z0-9-]+$")
+    description: str = Field(min_length=1)
+    order_index: int = 0
+    image_url: str | None = None
+    xp_reward: int = Field(default=0, ge=0)
+    is_available: bool = True
+
+
+class RealmPatch(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    order_index: int | None = None
+    is_published: bool | None = None
+
+
+class AuditLogOut(BaseModel):
+    id: int
+    admin_user_id: int | None = None
+    action: str
+    target_type: str | None = None
+    target_id: int | None = None
+    previous_value: str | None = None
+    new_value: str | None = None
+    reason: str | None = None
+    created_at: datetime | None = None
+
+    class Config:
+        from_attributes = True

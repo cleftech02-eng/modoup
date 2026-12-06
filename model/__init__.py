@@ -12,6 +12,7 @@ from .email_verification import EmailVerification
 from .email_send_limit import EmailSendLimit
 from .password_reset import PasswordReset
 from .recovery_audit import RecoveryAudit
+from .audit_log import AuditLog
 from .email_delivery import EmailDeliveryEvent
 from .revoked_token import RevokedToken
 from .learning import (
@@ -55,6 +56,7 @@ __all__ = [
     "EmailSendLimit",
     "PasswordReset",
     "RecoveryAudit",
+    "AuditLog",
     "RevokedToken",
     "LearningTrack",
     "TrackModule",
