@@ -41,3 +41,6 @@ openapi.tmp.json
 .idea/
 .freebuff/
 KAcdXkx3vvz7SyoY
+# Local database backups and migration previews
+*.dump
+pending_migrations.sql
