@@ -2,11 +2,13 @@
 
 import hashlib
 import uuid
+from contextlib import contextmanager
 
 import pytest
 
 from auth.password import hash_password
 from model import EmailSendLimit, PasswordReset, User
+from services import email_dispatch
 from services.email_service import EmailDeliveryResult
 
 NEUTRAL_MESSAGE = "If an account exists, a reset link has been sent."
@@ -40,15 +42,35 @@ def _make_user(db_session, email=None):
 
 
 def _stub_delivery(monkeypatch, *, ok, calls=None):
-    import routers.auth as auth_router
+    """Replace the provider call made by the queued dispatch job."""
 
     def fake_send(**kwargs):
         if calls is not None:
             calls.append(kwargs)
-        return ok
+        return EmailDeliveryResult(
+            ok=ok, provider="brevo", error=None if ok else "http_500"
+        )
 
-    monkeypatch.setattr(auth_router, "send_email", fake_send)
-    monkeypatch.setattr(auth_router, "email_configured", lambda: True)
+    monkeypatch.setattr("services.email_service.send_email", fake_send)
+    monkeypatch.setattr("routers.auth.email_configured", lambda: True)
+
+
+@pytest.fixture(autouse=True)
+def _clear_dedupe():
+    email_dispatch._recent_jobs.clear()
+    yield
+    email_dispatch._recent_jobs.clear()
+
+
+@pytest.fixture(autouse=True)
+def _job_session(monkeypatch, db_session):
+    """Queued jobs share the test's transactional session."""
+
+    @contextmanager
+    def _session():
+        yield db_session
+
+    monkeypatch.setattr(email_dispatch, "job_session", _session)
 
 
 def _email_hash(email):
@@ -175,18 +197,15 @@ def test_failed_delivery_releases_the_reserved_attempt(client, db_session, monke
 def test_delivery_failure_does_not_expose_provider_details(
     client, db_session, monkeypatch
 ):
-    import routers.auth as auth_router
-
     user, email = _make_user(db_session)
 
     monkeypatch.setattr(
-        auth_router,
-        "send_email",
+        "services.email_service.send_email",
         lambda **kwargs: EmailDeliveryResult(
             ok=False, provider="brevo", error="http_401_invalid_api_key"
         ),
     )
-    monkeypatch.setattr(auth_router, "email_configured", lambda: True)
+    monkeypatch.setattr("routers.auth.email_configured", lambda: True)
 
     response = client.post("/auth/recovery/email/request", json={"identifier": email})
 

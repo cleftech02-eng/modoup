@@ -3,18 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (function () {
-        try {
-          var key = "modoup-theme";
-          var stored = localStorage.getItem(key);
-          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          if (theme !== "dark" && theme !== "light") theme = "light";
-          document.documentElement.setAttribute("data-theme", theme);
-          document.documentElement.style.colorScheme = theme;
-        } catch (e) {}
-      })();
-    </script>
+    <script src="assets/js/theme-init.js"></script>
     <title>MODO UP</title>
     <meta name="description" content="MODO UP - a gamified learning platform. Learn, connect, compete and grow." />
     <link rel="icon" href="assets/img/favicon.png" type="image/png" />
@@ -72,11 +61,6 @@
 
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
-    <script type="module">
-      import { readToken } from "./assets/js/auth.js";
-
-      // A signed-in visitor belongs on the dashboard; everyone else logs in.
-      window.location.replace(readToken() ? "dashboard.html" : "login.html");
-    </script>
+    <script type="module" src="assets/js/home-redirect.js"></script>
   </body>
 </html>

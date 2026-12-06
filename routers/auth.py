@@ -1,7 +1,16 @@
 import hashlib
 import logging
 from datetime import datetime, timezone
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Body,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    status,
+)
 from fastapi.security import OAuth2PasswordRequestForm
 from jose import jwt
 from pydantic import BaseModel
@@ -16,7 +25,8 @@ from model import EmailVerification, RevokedToken, User
 from schemes.user import Token, UserCreate, UserOut
 from schemes.auth import EmailRecoveryConfirm, EmailRecoveryRequest
 from services import auth
-from services.email_service import build_reset_link, email_configured, send_email
+from services import email_dispatch
+from services.email_service import build_reset_link, email_configured
 from services import email_verification as email_verification_service
 from services.password_reset import consume_password_reset
 from services.security_service import (
@@ -37,6 +47,10 @@ LOGIN_ACTION = "login"
 
 RESET_REQUEST_MESSAGE = (
     "If an account exists, a reset link has been sent."
+)
+
+VERIFICATION_REQUEST_MESSAGE = (
+    "If an account exists, a verification link has been sent."
 )
 
 
@@ -228,11 +242,18 @@ def google_login(
 
 
 
-def _issue_email_password_reset(db: Session, identifier: str) -> str:
-    """Attempt an email-only reset and return the internal outcome.
+def _issue_email_password_reset(
+    db: Session,
+    identifier: str,
+    background: BackgroundTasks | None = None,
+) -> str:
+    """Queue an email-only reset and return the internal outcome.
 
     The reason is for server logs only. The HTTP response never varies with
     it, so a caller cannot learn whether an address belongs to an account.
+    Delivery happens after the response, and the token is stored only once the
+    provider accepts the message, so a failed send cannot replace a link the
+    user can still use.
     """
 
     user = auth.find_user_by_identifier(db, identifier)
@@ -240,12 +261,9 @@ def _issue_email_password_reset(db: Session, identifier: str) -> str:
     if user is None or not user.email:
         return "unknown_account"
 
-    from services.password_reset import (
-        generate_password_reset_token,
-        store_password_reset,
-    )
     from services.email_templates import password_reset_email
-    from services.link_request_limits import release_link_request, reserve_link_request
+    from services.link_request_limits import reserve_link_request
+    from services.password_reset import generate_password_reset_token
 
     allowed, _retry_after = reserve_link_request(db, "password_reset", user.email)
 
@@ -253,45 +271,28 @@ def _issue_email_password_reset(db: Session, identifier: str) -> str:
         return "rate_limited"
 
     raw_token = generate_password_reset_token()
-    link = build_reset_link(raw_token)
-    message = password_reset_email(user.full_name, link)
+    message = password_reset_email(user.full_name, build_reset_link(raw_token))
 
-    result = send_email(
-        to=user.email,
-        subject=message["subject"],
-        text=message["text"],
-        html=message["html"],
-        event_type="password_reset",
-        recipient_ref=str(user.id),
+    queued = email_dispatch.enqueue(
+        background,
+        email_dispatch.LinkEmailJob(
+            purpose=email_dispatch.PURPOSE_PASSWORD_RESET,
+            user_id=user.id,
+            email=user.email,
+            raw_token=raw_token,
+            subject=message["subject"],
+            text=message["text"],
+            html=message["html"],
+            recipient_ref=str(user.id),
+        ),
     )
 
-    if not result:
-        # Hand the reserved attempt back and leave any previously issued
-        # link untouched, so a failed send never costs a usable reset link.
-        release_link_request(db, "password_reset", user.email)
-        logger.warning(
-            "password_reset_email_delivery_failed user_id=%s error=%s",
-            user.id,
-            getattr(result, "error", None),
-        )
-        return "delivery_failed"
+    return "queued" if queued else "duplicate"
 
-    try:
-        store_password_reset(db, user, raw_token)
-    except Exception as exc:  # noqa: BLE001 - recovery must never break the request
-        db.rollback()
-        release_link_request(db, "password_reset", user.email)
-        logger.warning(
-            "password_reset_token_store_failed user_id=%s error=%s",
-            user.id,
-            type(exc).__name__,
-        )
-        return "store_failed"
-
-    return "sent"
 
 @router.post("/recovery/email/request")
 def email_recovery_request(
+    background: BackgroundTasks,
     data: EmailRecoveryRequest,
     db: Session = Depends(get_db),
 ):
@@ -306,9 +307,9 @@ def email_recovery_request(
         allowed, _ = check_rate_limit(db, "email_recovery", identifier)
 
         if allowed:
-            outcome = _issue_email_password_reset(db, identifier)
+            outcome = _issue_email_password_reset(db, identifier, background)
 
-            if outcome != "sent":
+            if outcome != "queued":
                 logger.warning("password_reset_request outcome=%s", outcome)
         else:
             logger.warning("password_reset_request outcome=throttled")
@@ -353,54 +354,56 @@ def email_recovery_confirm(
 # ---------------------------------------------------------------------------
 
 
-def _verification_resend(db: Session, email: str) -> tuple[bool, int, bool]:
+def _issue_verification_email(
+    db: Session,
+    email: str,
+    background: BackgroundTasks | None = None,
+) -> str:
+    """Queue a verification link and return the internal outcome.
+
+    A registered-but-unverified account, an already-verified account and an
+    unknown address all produce the same public response; the outcome below is
+    logged and never returned.
+    """
+
     user = auth.find_user_by_identifier(db, email)
 
-    if user is None or not user.email or user.is_verified:
-        # Preserve a consistent response without revealing account existence.
-        return True, 0, False
+    if user is None or not user.email:
+        return "unknown_account"
+
+    if user.is_verified:
+        return "already_verified"
 
     from services import email_verification as ev_service
     from services.email_templates import verification_email
-    from services.link_request_limits import release_link_request, reserve_link_request
+    from services.link_request_limits import reserve_link_request
 
-    allowed, retry_after = reserve_link_request(db, "email_verification", user.email)
+    allowed, _retry_after = reserve_link_request(db, "email_verification", user.email)
+
     if not allowed:
-        return False, retry_after, False
+        return "rate_limited"
 
     raw_token = ev_service.generate_email_verification_token()
-    link = ev_service.build_verification_link(raw_token)
-    message = verification_email(user.full_name, link)
-
-    result = send_email(
-        to=user.email,
-        subject=message["subject"],
-        text=message["text"],
-        html=message["html"],
-        event_type="email_verification",
-        recipient_ref=str(user.id),
+    message = verification_email(
+        user.full_name,
+        ev_service.build_verification_link(raw_token),
     )
 
-    if not result:
-        release_link_request(db, "email_verification", user.email)
-        logger.warning(
-            "verification_email_delivery_failed user_id=%s error=%s",
-            user.id,
-            getattr(result, "error", None),
-        )
-        return False, 0, True
+    queued = email_dispatch.enqueue(
+        background,
+        email_dispatch.LinkEmailJob(
+            purpose=email_dispatch.PURPOSE_EMAIL_VERIFICATION,
+            user_id=user.id,
+            email=user.email,
+            raw_token=raw_token,
+            subject=message["subject"],
+            text=message["text"],
+            html=message["html"],
+            recipient_ref=str(user.id),
+        ),
+    )
 
-    try:
-        ev_service.store_email_verification(db, user, raw_token)
-    except Exception as exc:  # noqa: BLE001
-        logger.warning(
-            "verification_token_store_failed user_id=%s error=%s",
-            user.id,
-            type(exc).__name__,
-        )
-        return False, 0, True
-
-    return True, 0, False
+    return "queued" if queued else "duplicate"
 
 
 @router.get("/verify-email")
@@ -433,41 +436,50 @@ def verify_email_post(
 
 
 @router.post("/verification/resend")
-def verification_resend(data: dict = Body(default={}), db: Session = Depends(get_db)):
+def verification_resend(
+    background: BackgroundTasks,
+    data: dict = Body(default={}),
+    db: Session = Depends(get_db),
+):
     email = str((data or {}).get("email", "")).strip()
 
-    maybe_cleanup_rate_limits(db)
+    # One body for every outcome. An unknown address, an account that is
+    # already verified, a throttled request and a queued message answer
+    # identically, so this endpoint cannot be used to test account existence.
+    # The rate limits still run, and delivery failures are logged only.
+    try:
+        maybe_cleanup_rate_limits(db)
 
-    allowed, _ = check_rate_limit(db, "verification_resend", email)
+        allowed, _ = check_rate_limit(db, "verification_resend", email)
 
-    if not allowed:
-        return {"message": "If the account exists, a verification link has been sent."}
+        if allowed:
+            outcome = _issue_verification_email(db, email, background)
+            logger.info("verification_resend outcome=%s", outcome)
+        else:
+            logger.info("verification_resend outcome=throttled")
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("verification_resend_failed")
 
-    sent, retry_after, delivery_failed = _verification_resend(db, email)
-
-    if not sent and retry_after > 0:
-        minutes = max(1, (retry_after + 59) // 60)
-        return {
-            "message": f"Too many verification link requests. Please try again in {minutes} minute(s)."
-        }
-
-    if not sent and delivery_failed:
-        return {
-            "message": "We could not send the verification link right now. Please try again later.",
-            "delivery_failed": True,
-        }
-
-    return {"message": "If the account exists, a verification link has been sent."}
+    return {"message": VERIFICATION_REQUEST_MESSAGE}
 
 
 @router.post("/resend-verification")
-def resend_verification_alias(data: dict = Body(default={}), db: Session = Depends(get_db)):
-    return verification_resend(data, db)
+def resend_verification_alias(
+    background: BackgroundTasks,
+    data: dict = Body(default={}),
+    db: Session = Depends(get_db),
+):
+    return verification_resend(background, data, db)
 
 
 @router.post("/verify-email/resend")
-def verify_email_resend_alias(data: dict = Body(default={}), db: Session = Depends(get_db)):
-    return verification_resend(data, db)
+def verify_email_resend_alias(
+    background: BackgroundTasks,
+    data: dict = Body(default={}),
+    db: Session = Depends(get_db),
+):
+    return verification_resend(background, data, db)
 
 
 # ---------------------------------------------------------------------------
@@ -476,13 +488,21 @@ def verify_email_resend_alias(data: dict = Body(default={}), db: Session = Depen
 
 
 @router.post("/password-reset/request")
-def password_reset_request_alias(data: EmailRecoveryRequest, db: Session = Depends(get_db)):
-    return email_recovery_request(data, db)
+def password_reset_request_alias(
+    background: BackgroundTasks,
+    data: EmailRecoveryRequest,
+    db: Session = Depends(get_db),
+):
+    return email_recovery_request(background, data, db)
 
 
 @router.post("/forgot-password")
-def forgot_password_alias(data: EmailRecoveryRequest, db: Session = Depends(get_db)):
-    return email_recovery_request(data, db)
+def forgot_password_alias(
+    background: BackgroundTasks,
+    data: EmailRecoveryRequest,
+    db: Session = Depends(get_db),
+):
+    return email_recovery_request(background, data, db)
 
 
 @router.post("/password-reset/confirm")

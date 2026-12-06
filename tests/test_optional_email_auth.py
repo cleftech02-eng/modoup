@@ -145,7 +145,6 @@ def test_password_reset_with_verified_email_where_configured(client, monkeypatch
     import routers.auth as auth_router
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
-    monkeypatch.setattr(auth_router, "send_email", lambda *a, **k: True)
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
     monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
@@ -259,3 +258,21 @@ def test_existing_user_progress_remains_intact(client, db_session):
     assert user.hp == 77
     assert user.level == 4
     assert user.xp == 1234
+
+
+@pytest.fixture(autouse=True)
+def _queued_jobs_use_the_test_session(monkeypatch, db_session):
+    """Queued emails run against the test's transactional session."""
+
+    from contextlib import contextmanager
+
+    from services import email_dispatch
+
+    @contextmanager
+    def _session():
+        yield db_session
+
+    monkeypatch.setattr(email_dispatch, "job_session", _session)
+    email_dispatch._recent_jobs.clear()
+    yield
+    email_dispatch._recent_jobs.clear()

@@ -1,3 +1,4 @@
+import pytest
 import uuid
 
 from auth.password import hash_password
@@ -29,7 +30,6 @@ def test_password_reset_five_allowed_then_cooldown(client, db_session, monkeypat
     import services.email_service as email_service
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
-    monkeypatch.setattr(auth_router, "send_email", lambda *a, **k: True)
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
     monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
@@ -54,7 +54,6 @@ def test_password_reset_independent_from_verification(client, db_session, monkey
     import services.email_service as email_service
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
-    monkeypatch.setattr(auth_router, "send_email", lambda *a, **k: True)
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
     monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
@@ -130,3 +129,21 @@ def test_password_reset_independent_emails(db_session):
 
     # Second email still allowed
     assert reserve_link_request(db_session, "password_reset", email2)[0]
+
+
+@pytest.fixture(autouse=True)
+def _queued_jobs_use_the_test_session(monkeypatch, db_session):
+    """Queued emails run against the test's transactional session."""
+
+    from contextlib import contextmanager
+
+    from services import email_dispatch
+
+    @contextmanager
+    def _session():
+        yield db_session
+
+    monkeypatch.setattr(email_dispatch, "job_session", _session)
+    email_dispatch._recent_jobs.clear()
+    yield
+    email_dispatch._recent_jobs.clear()

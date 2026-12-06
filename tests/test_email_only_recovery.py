@@ -1,3 +1,4 @@
+import pytest
 import uuid
 
 from auth.password import hash_password
@@ -32,12 +33,11 @@ def test_reset_request_does_not_reveal_account_existence(client, monkeypatch):
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
     monkeypatch.setattr(
-        auth_router,
+        email_service,
         "send_email",
         lambda **kwargs: sent.append(kwargs) or True,
     )
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
-    monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
     unknown = client.post(
         "/auth/recovery/email/request",
@@ -59,12 +59,11 @@ def test_reset_request_sends_link_for_existing_account(client, db_session, monke
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
     monkeypatch.setattr(
-        auth_router,
+        email_service,
         "send_email",
         lambda **kwargs: sent.append(kwargs) or True,
     )
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
-    monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
     user, email, _ = _make_user(db_session)
 
@@ -94,7 +93,6 @@ def test_failed_delivery_stores_no_token_and_stays_neutral(client, db_session, m
     import services.email_service as email_service
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
-    monkeypatch.setattr(auth_router, "send_email", lambda **kwargs: False)
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
     monkeypatch.setattr(email_service, "send_email", lambda *a, **k: False)
 
@@ -142,3 +140,21 @@ def test_reset_confirm_requires_matching_passwords(client, db_session):
     from services.password_reset import consume_password_reset
 
     assert consume_password_reset(db_session, token) is not None
+
+
+@pytest.fixture(autouse=True)
+def _queued_jobs_use_the_test_session(monkeypatch, db_session):
+    """Queued emails run against the test's transactional session."""
+
+    from contextlib import contextmanager
+
+    from services import email_dispatch
+
+    @contextmanager
+    def _session():
+        yield db_session
+
+    monkeypatch.setattr(email_dispatch, "job_session", _session)
+    email_dispatch._recent_jobs.clear()
+    yield
+    email_dispatch._recent_jobs.clear()

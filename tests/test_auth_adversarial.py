@@ -1,3 +1,4 @@
+import pytest
 import uuid
 
 from auth.password import hash_password
@@ -156,7 +157,6 @@ def test_password_reset_request_is_account_neutral(client, monkeypatch):
     import services.email_service as email_service
 
     monkeypatch.setattr(auth_router, "email_configured", lambda: True)
-    monkeypatch.setattr(auth_router, "send_email", lambda *a, **k: True)
     monkeypatch.setattr(email_service, "email_configured", lambda: True)
     monkeypatch.setattr(email_service, "send_email", lambda *a, **k: True)
 
@@ -222,3 +222,21 @@ def test_case_insensitive_email_login(client, db_session):
     )
 
     assert login.status_code == 200
+
+
+@pytest.fixture(autouse=True)
+def _queued_jobs_use_the_test_session(monkeypatch, db_session):
+    """Queued emails run against the test's transactional session."""
+
+    from contextlib import contextmanager
+
+    from services import email_dispatch
+
+    @contextmanager
+    def _session():
+        yield db_session
+
+    monkeypatch.setattr(email_dispatch, "job_session", _session)
+    email_dispatch._recent_jobs.clear()
+    yield
+    email_dispatch._recent_jobs.clear()

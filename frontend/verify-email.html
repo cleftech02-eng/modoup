@@ -3,18 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (function () {
-        try {
-          var key = "modoup-theme";
-          var stored = localStorage.getItem(key);
-          var theme = stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          if (theme !== "dark" && theme !== "light") theme = "light";
-          document.documentElement.setAttribute("data-theme", theme);
-          document.documentElement.style.colorScheme = theme;
-        } catch (e) {}
-      })();
-    </script>
+    <script src="assets/js/theme-init.js"></script>
     <title>Email verification · MODO UP</title>
     <meta name="description" content="Email verification is no longer required for MODO UP accounts." />
     <link rel="icon" href="assets/img/favicon.png" type="image/png" />
@@ -53,36 +42,7 @@
 
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
-    <script type="module">
-      import { authApi, errorMessage } from "./assets/js/api.js";
-      const params = new URLSearchParams(window.location.search);
-      const token = params.get("token");
-      const status = document.querySelector("[data-status]");
-      const alertSlot = document.querySelector("[data-alert]");
-      if (token) {
-        try {
-          await authApi.verifyEmail(token);
-          if (status) status.textContent = "Your email is verified. You can now log in.";
-        } catch (err) {
-          if (alertSlot) { alertSlot.hidden = false; alertSlot.textContent = errorMessage(err) || "Invalid or expired verification link."; }
-        }
-      } else {
-        if (status) status.textContent = "Enter your email and request a new verification link if needed.";
-      }
-      const resendBtn = document.querySelector("[data-resend]");
-      if (resendBtn) {
-        resendBtn.addEventListener("click", async () => {
-          const email = window.prompt("Email address");
-          if (!email) return;
-          try {
-            await authApi.resendVerification({ email });
-            if (status) status.textContent = "If the account exists, a verification link has been sent.";
-          } catch (err) {
-            if (alertSlot) { alertSlot.hidden = false; alertSlot.textContent = errorMessage(err); }
-          }
-        });
-      }
-    </script>
+    <script type="module" src="assets/js/pages/verify-email.js"></script>
     <script type="module" src="assets/js/motion.js"></script>
   </body>
 </html>
