@@ -140,147 +140,161 @@ h2{font-family:var(--head);font-weight:700;font-size:clamp(1.3rem,3.6vh,1.9rem);
 .google-slot { width: 100%; min-width: 0; overflow: hidden; }
 .google-slot iframe { max-width: 100%; }
 
-/* ---- Official bear mascot (signup) ---- */
-.m-float[data-mascot] {
-  position: relative;
-  z-index: 2;
-  width: min(72%, 310px);
-  margin-top: -2%;
-  transform-origin: 50% 85%;
-  filter: drop-shadow(0 22px 38px rgba(20, 50, 160, 0.55));
+/* ---- signup: field focus, validation and success motion ---- */
+.input {
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
-.mascot {
-  position: relative;
-  aspect-ratio: 1;
-  border-radius: 34px;
-  overflow: hidden;
-  border: 1px solid rgba(130, 150, 255, 0.45);
-  background: radial-gradient(120% 100% at 50% 0%, #1b2a6b 0%, #0b1030 72%);
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 0 44px rgba(60, 100, 255, 0.35);
-  animation: mascot-idle 5.5s ease-in-out infinite;
+.input:focus-within {
+  background: rgba(10, 16, 46, 0.68);
 }
 
-.mascot img {
+.eye {
+  transition: color 160ms ease, transform 140ms ease;
+}
+
+.eye:active {
+  transform: scale(0.9);
+}
+
+.err:not([hidden]) {
+  animation: err-in 180ms ease both;
+}
+
+@keyframes err-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- signup: password strength meter ---- */
+.pw-meter {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.1rem 0.2rem 0;
+}
+
+.pw-meter__track {
   display: block;
-  width: 100%;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(130, 150, 255, 0.22);
+}
+
+.pw-meter__fill {
+  display: block;
+  width: 0;
   height: 100%;
-  object-fit: cover;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--violet));
+  transition:
+    width 320ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    background 220ms ease;
 }
 
-.mascot__ring {
-  position: absolute;
-  inset: -18%;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(closest-side, rgba(139, 61, 255, 0.55), transparent 70%);
+.pw-meter[data-level="1"] .pw-meter__fill {
+  background: #ff7a8a;
 }
 
-.mascot-say {
-  position: absolute;
-  top: 1%;
-  left: 50%;
-  z-index: 3;
-  max-width: 76%;
+.pw-meter[data-level="2"] .pw-meter__fill {
+  background: linear-gradient(90deg, #ffb347, #ff8a5c);
+}
+
+.pw-meter[data-level="3"] .pw-meter__fill {
+  background: linear-gradient(90deg, #3d8bff, #5f8bff);
+}
+
+.pw-meter__label {
   margin: 0;
-  padding: 0.35rem 0.7rem;
-  border-radius: 12px;
-  border: 1px solid rgba(130, 150, 255, 0.5);
-  background: rgba(12, 18, 52, 0.94);
-  color: #e8ecff;
-  font-size: clamp(0.66rem, 1.9vh, 0.8rem);
-  line-height: 1.35;
+  min-height: 0.9rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: var(--mute);
+}
+
+/* ---- signup: success panel (auth-flip pages do not load auth.css) ---- */
+.auth-status {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: center;
   text-align: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
-  transform: translate(-50%, -6px);
-  opacity: 0;
-  transition: opacity 220ms ease, transform 220ms ease;
+  padding: 0.4rem 0 0.2rem;
+  animation: status-in 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
 }
 
-.mascot-say:not([hidden]) {
-  opacity: 1;
-  transform: translate(-50%, 0);
+.auth-status__icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: rgba(30, 200, 130, 0.16);
+  color: #4be39b;
+  animation: status-ring 1200ms cubic-bezier(0.22, 0.61, 0.36, 1) 180ms both;
 }
 
-.m-float[data-mood="arriving"] .mascot {
-  animation: mascot-pop 900ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+.auth-status__icon svg {
+  width: 32px;
+  height: 32px;
 }
 
-.m-float[data-mood="curious"] .mascot {
-  animation: mascot-curious 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+.auth-status h2 {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #fff;
 }
 
-.m-float[data-mood="playful"] .mascot {
-  animation: mascot-playful 850ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+.auth-status p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #c3c9e6;
 }
 
-.m-float[data-mood="shy"] .mascot {
-  animation: mascot-shy 1200ms cubic-bezier(0.4, 0, 0.2, 1) both;
+.auth-status .btn {
+  margin-top: 0.15rem;
 }
 
-.m-float[data-mood="celebrate"] .mascot {
-  animation: mascot-celebrate 900ms cubic-bezier(0.22, 0.61, 0.36, 1) 2 both;
+@keyframes status-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
-.m-float[data-mood="celebrate"] .mascot__ring {
-  animation: mascot-glow 900ms ease-out 2 both;
-}
-
-@keyframes mascot-idle {
-  0%, 100% { transform: translateY(-2.2%) rotate(-1.2deg); }
-  50% { transform: translateY(2.2%) rotate(1.2deg); }
-}
-
-@keyframes mascot-pop {
-  0% { opacity: 0; transform: translateY(16%) scale(0.86); }
-  60% { opacity: 1; transform: translateY(-2%) scale(1.02); }
-  100% { opacity: 1; transform: none; }
-}
-
-@keyframes mascot-curious {
-  0% { transform: none; }
-  40% { transform: rotate(5deg) translateX(4%) scale(1.02); }
-  100% { transform: rotate(4deg) translateX(4%); }
-}
-
-@keyframes mascot-playful {
-  0%, 100% { transform: none; }
-  25% { transform: translateY(-5%) rotate(-4deg); }
-  55% { transform: translateY(1%) rotate(3deg) scale(1.03); }
-  80% { transform: translateY(-2%) rotate(-2deg); }
-}
-
-@keyframes mascot-shy {
-  0% { transform: none; }
-  35% { transform: rotate(-9deg) translateX(-4%) scale(0.97); }
-  72% { transform: rotate(-8deg) translateX(-4%) scale(0.97); }
-  100% { transform: none; }
-}
-
-@keyframes mascot-celebrate {
-  0% { transform: none; }
-  20% { transform: translateY(-12%) scale(1.06) rotate(-3deg); }
-  45% { transform: translateY(0) scale(0.98); }
-  65% { transform: translateY(-7%) scale(1.04) rotate(3deg); }
-  100% { transform: none; }
-}
-
-@keyframes mascot-glow {
-  0% { opacity: 0; transform: scale(0.7); }
-  40% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.15); }
+@keyframes status-ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(75, 227, 155, 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 18px rgba(75, 227, 155, 0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .m-float[data-mascot] .mascot,
-  .m-float[data-mascot] .mascot__ring,
-  .mascot-say {
-    animation: none !important;
-    transform: none !important;
-    transition: none !important;
+  .pw-meter__fill {
+    transition: none;
+  }
+
+  .err:not([hidden]) {
+    animation: none;
+  }
+
+  .auth-status,
+  .auth-status__icon {
+    animation: none;
   }
 }

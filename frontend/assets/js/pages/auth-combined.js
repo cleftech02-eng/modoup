@@ -104,6 +104,10 @@ function mountForms() {
       ${field("signup", "name", "Full name", "user", "text", "name")}
       ${field("signup", "email", "Email address", "mail", "email", "email")}
       ${field("signup", "password", "Password", "lock", "password", "new-password")}
+      <div class="pw-meter" data-pw-meter data-level="0">
+        <span class="pw-meter__track"><span class="pw-meter__fill"></span></span>
+        <p class="pw-meter__label" aria-live="polite"></p>
+      </div>
       ${field("signup", "confirm", "Confirm password", "lock", "password", "new-password")}
       ${tail("Create Account")}
       <p class="switch">Already have an account? <button type="button" data-switch>Log in</button></p>
@@ -188,98 +192,36 @@ function wireForgot() {
   });
 }
 
-// ---------- Mascot ----------
-let celebrateMascot = () => {};
+// ---------- Password strength ----------
+const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"];
 
-function initMascot() {
-  const frame = document.querySelector("[data-mascot]");
-  if (!frame) return;
+function initPasswordStrength() {
+  const input = document.getElementById("signup-password");
+  const meter = document.querySelector("[data-pw-meter]");
+  if (!input || !meter) return;
+  const fill = meter.querySelector(".pw-meter__fill");
+  const label = meter.querySelector(".pw-meter__label");
 
-  const say = document.querySelector("[data-mascot-say]");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let moodTimer = 0;
-  let sayTimer = 0;
-  let lastTyping = 0;
-
-  const speak = (text, hold = 4200) => {
-    if (!say) return;
-    window.clearTimeout(sayTimer);
-    if (!text) {
-      say.hidden = true;
-      return;
-    }
-    say.textContent = text;
-    say.hidden = false;
-    sayTimer = window.setTimeout(() => {
-      say.hidden = true;
-    }, hold);
+  const score = (value) => {
+    if (!value) return 0;
+    // Any unmet backend rule keeps the meter in its lowest band.
+    if (passwordProblems(value).length) return 1;
+    let points = 2;
+    if (value.length >= 12) points += 1;
+    if (/[^A-Za-z0-9]/.test(value)) points += 1;
+    return Math.min(points, 4);
   };
 
-  const setMood = (mood, duration = 0) => {
-    window.clearTimeout(moodTimer);
-    frame.dataset.mood = mood;
-    if (duration > 0 && !reduced.matches) {
-      moodTimer = window.setTimeout(() => {
-        frame.dataset.mood = "idle";
-      }, duration);
-    }
+  const render = () => {
+    const level = score(input.value);
+    meter.dataset.level = String(level);
+    fill.style.width = `${level * 25}%`;
+    label.textContent = level ? `Password strength: ${STRENGTH_LABELS[level]}` : "";
   };
 
-  const react = (mood, message, duration = 1100) => {
-    setMood(mood, duration);
-    if (message) speak(message);
-  };
-
-  setMood("arriving");
-  speak("Hi, I'm Mimo. Let's level up!", 5200);
-  window.setTimeout(() => {
-    if (frame.dataset.mood === "arriving") setMood("idle");
-  }, 1000);
-
-  const signup = document.getElementById("signup");
-  const login = document.getElementById("login");
-
-  const fields = {
-    name: signup && signup.elements.name,
-    email: signup && signup.elements.email,
-    password: signup && signup.elements.password,
-    identifier: login && login.elements.identifier,
-    loginPassword: login && login.elements.password,
-  };
-
-  fields.name?.addEventListener("focus", () => react("curious", "Great name!"));
-  fields.email?.addEventListener("focus", () => react("curious", "I'll keep that safe."));
-  fields.password?.addEventListener("focus", () => react("playful", "Make it strong!"));
-  fields.identifier?.addEventListener("focus", () => react("curious", "Welcome back!"));
-  fields.loginPassword?.addEventListener("focus", () => react("playful", "Good to see you!"));
-
-  [fields.name, fields.email, fields.password].forEach((input) => {
-    input?.addEventListener("input", () => {
-      const now = Date.now();
-      if (now - lastTyping < 900) return;
-      lastTyping = now;
-      react(input === fields.password ? "playful" : "curious", null, 700);
-    });
-  });
-
-  // The mascot artwork is a single image, so a hidden password makes the bear
-  // turn away instead of pretending to cover eyes it does not have.
-  document.addEventListener("click", (event) => {
-    const eye = event.target.closest("[data-eye]");
-    if (!eye) return;
-    const input = eye.parentElement && eye.parentElement.querySelector("input");
-    if (!input) return;
-    if (input.type === "password") react("shy", "Okay, I won't peek!", 1500);
-    else react("playful", "Peekaboo!", 900);
-  });
-
-  celebrateMascot = () => {
-    setMood("celebrate");
-    speak("You're in! Let's go!", 6000);
-    window.setTimeout(() => {
-      if (frame.dataset.mood === "celebrate") setMood("idle");
-    }, 1900);
-  };
+  input.addEventListener("input", render);
+  input.addEventListener("blur", render);
+  render();
 }
 
 function showSuccess({ email }) {
@@ -288,7 +230,6 @@ function showSuccess({ email }) {
   if (!form || !successPanel) return;
   form.hidden = true;
   successPanel.hidden = false;
-  celebrateMascot();
   const emailLine = email ? `We sent a verification link to <strong>${escapeHtml(email)}</strong>.` : "We sent a verification link to your email.";
   successPanel.innerHTML = `
     <div class="auth-status">
@@ -448,7 +389,7 @@ wireEyeButtons(document);
 wireSwitchButtons();
 wireForgot();
 initHeadline();
-initMascot();
+initPasswordStrength();
 
 // alert slot: insert into each face? We'll add a shared alert at top of flip? Instead place alert inside forms? Existing forms expect data-alert. Create an alert element inside each face before form.
 // Simpler: add alert element to each face.
