@@ -35,6 +35,10 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 
 LOGIN_ACTION = "login"
 
+RESET_REQUEST_MESSAGE = (
+    "If an account exists, a reset link has been sent."
+)
+
 
 class GoogleAuthRequest(BaseModel):
     token: str
@@ -224,11 +228,17 @@ def google_login(
 
 
 
-def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int, bool]:
+def _issue_email_password_reset(db: Session, identifier: str) -> str:
+    """Attempt an email-only reset and return the internal outcome.
+
+    The reason is for server logs only. The HTTP response never varies with
+    it, so a caller cannot learn whether an address belongs to an account.
+    """
+
     user = auth.find_user_by_identifier(db, identifier)
 
     if user is None or not user.email:
-        return True, 0, False
+        return "unknown_account"
 
     from services.password_reset import (
         generate_password_reset_token,
@@ -237,9 +247,10 @@ def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int
     from services.email_templates import password_reset_email
     from services.link_request_limits import release_link_request, reserve_link_request
 
-    allowed, retry_after = reserve_link_request(db, "password_reset", user.email)
+    allowed, _retry_after = reserve_link_request(db, "password_reset", user.email)
+
     if not allowed:
-        return False, retry_after, False
+        return "rate_limited"
 
     raw_token = generate_password_reset_token()
     link = build_reset_link(raw_token)
@@ -255,26 +266,29 @@ def _issue_email_password_reset(db: Session, identifier: str) -> tuple[bool, int
     )
 
     if not result:
+        # Hand the reserved attempt back and leave any previously issued
+        # link untouched, so a failed send never costs a usable reset link.
         release_link_request(db, "password_reset", user.email)
         logger.warning(
             "password_reset_email_delivery_failed user_id=%s error=%s",
             user.id,
             getattr(result, "error", None),
         )
-        return False, 0, True
+        return "delivery_failed"
 
     try:
         store_password_reset(db, user, raw_token)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001 - recovery must never break the request
+        db.rollback()
+        release_link_request(db, "password_reset", user.email)
         logger.warning(
             "password_reset_token_store_failed user_id=%s error=%s",
             user.id,
             type(exc).__name__,
         )
-        return False, 0, True
+        return "store_failed"
 
-    return True, 0, False
-
+    return "sent"
 
 @router.post("/recovery/email/request")
 def email_recovery_request(
@@ -283,32 +297,26 @@ def email_recovery_request(
 ):
     identifier = str(data.identifier or "").strip()
 
-    maybe_cleanup_rate_limits(db)
+    # Every branch below returns the same body. Abuse protection and delivery
+    # still run, but the response cannot be used to test whether an address is
+    # registered, throttled or broken at the provider.
+    try:
+        maybe_cleanup_rate_limits(db)
 
-    allowed, _ = check_rate_limit(db, "email_recovery", identifier)
+        allowed, _ = check_rate_limit(db, "email_recovery", identifier)
 
-    if not allowed:
-        return {
-            "message": "If the account exists, a reset link has been sent."
-        }
+        if allowed:
+            outcome = _issue_email_password_reset(db, identifier)
 
-    sent, retry_after, delivery_failed = _issue_email_password_reset(db, identifier)
+            if outcome != "sent":
+                logger.warning("password_reset_request outcome=%s", outcome)
+        else:
+            logger.warning("password_reset_request outcome=throttled")
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("password_reset_request_failed")
 
-    if not sent and retry_after > 0:
-        minutes = max(1, (retry_after + 59) // 60)
-        return {
-            "message": f"Too many password reset requests. Please try again in {minutes} minute(s)."
-        }
-
-    if not sent and delivery_failed:
-        return {
-            "message": "We could not send the reset link right now. Please try again later.",
-            "delivery_failed": True,
-        }
-
-    return {
-        "message": "If the account exists, a reset link has been sent."
-    }
+    return {"message": RESET_REQUEST_MESSAGE}
 
 
 @router.post("/recovery/email/confirm")

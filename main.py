@@ -11,6 +11,7 @@ from routers import (
     admin,
     auth,
     exam,
+    health,
     leaderboard,
     learning_track,
     email,
@@ -89,6 +90,7 @@ app.include_router(auth.router)
 app.include_router(realm.router)
 app.include_router(email.router)
 app.include_router(email_delivery.router)
+app.include_router(health.router)
 app.include_router(lesson.router)
 app.include_router(profile.router)
 app.include_router(activity.router)

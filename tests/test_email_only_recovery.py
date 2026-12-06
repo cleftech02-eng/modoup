@@ -46,7 +46,9 @@ def test_reset_request_does_not_reveal_account_existence(client, monkeypatch):
 
     assert unknown.status_code == 200
     assert sent == []
-    assert "if the account exists" in unknown.json()["message"].lower()
+    assert unknown.json() == {
+        "message": "If an account exists, a reset link has been sent."
+    }
 
 
 def test_reset_request_sends_link_for_existing_account(client, db_session, monkeypatch):
@@ -72,7 +74,9 @@ def test_reset_request_sends_link_for_existing_account(client, db_session, monke
     )
 
     assert response.status_code == 200
-    assert "if the account exists" in response.json()["message"].lower()
+    assert response.json() == {
+        "message": "If an account exists, a reset link has been sent."
+    }
     assert len(sent) == 1
     assert "reset-password.html?token=" in sent[0]["text"]
 
@@ -85,7 +89,7 @@ def test_reset_request_sends_link_for_existing_account(client, db_session, monke
     assert record is not None
 
 
-def test_failed_delivery_does_not_store_a_new_token(client, db_session, monkeypatch):
+def test_failed_delivery_stores_no_token_and_stays_neutral(client, db_session, monkeypatch):
     import routers.auth as auth_router
     import services.email_service as email_service
 
@@ -102,8 +106,10 @@ def test_failed_delivery_does_not_store_a_new_token(client, db_session, monkeypa
     )
 
     assert response.status_code == 200
-    assert response.json().get("delivery_failed") is True
-    assert "if the account exists" not in response.json()["message"].lower()
+    # Anonymous failures look exactly like a successful request.
+    assert response.json() == {
+        "message": "If an account exists, a reset link has been sent."
+    }
 
     record = (
         db_session.query(PasswordReset)

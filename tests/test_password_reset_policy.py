@@ -42,7 +42,11 @@ def test_password_reset_five_allowed_then_cooldown(client, db_session, monkeypat
 
     sixth = client.post("/auth/recovery/email/request", json={"identifier": email})
     assert sixth.status_code == 200
-    assert "too many" in sixth.json()["message"].lower()
+    # The cooldown is enforced server-side but never announced, so the
+    # response cannot be used to tell registered addresses apart.
+    assert sixth.json() == {
+        "message": "If an account exists, a reset link has been sent."
+    }
 
 
 def test_password_reset_independent_from_verification(client, db_session, monkeypatch):

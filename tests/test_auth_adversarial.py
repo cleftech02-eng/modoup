@@ -166,7 +166,7 @@ def test_password_reset_request_is_account_neutral(client, monkeypatch):
     )
 
     assert response.status_code == 200
-    assert "if the account exists" in response.json()["message"].lower()
+    assert response.json() == {"message": "If an account exists, a reset link has been sent."}
 
 
 def test_profile_handles_null_email_and_username(client, db_session):
