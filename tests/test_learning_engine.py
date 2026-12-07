@@ -768,6 +768,8 @@ def test_the_existing_lesson_list_contract_still_holds(
         "id",
         "title",
         "content",
+        "technology",
+        "difficulty",
         "order_index",
         "completed",
         "state",

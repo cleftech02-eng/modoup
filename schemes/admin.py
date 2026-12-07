@@ -39,6 +39,8 @@ class ModulePatch(BaseModel):
 class LessonIn(BaseModel):
     title: str = Field(min_length=1, max_length=150)
     description: str | None = None
+    technology: str | None = Field(default=None, max_length=50)
+    difficulty: str | None = Field(default=None, pattern="^(Beginner|Intermediate|Advanced)$")
     content: str = Field(min_length=1)
     order_index: int = 0
     xp_reward: int = Field(default=10, ge=0)
@@ -52,6 +54,8 @@ class LessonIn(BaseModel):
 class LessonPatch(BaseModel):
     title: str | None = None
     description: str | None = None
+    technology: str | None = Field(default=None, max_length=50)
+    difficulty: str | None = Field(default=None, pattern="^(Beginner|Intermediate|Advanced)$")
     content: str | None = None
     order_index: int | None = None
     xp_reward: int | None = Field(default=None, ge=0)

@@ -1,9 +1,7 @@
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
-
 from jose import JWTError, jwt
-
 from config import get_settings
 
 logger = logging.getLogger(__name__)

@@ -5,6 +5,8 @@ class LessonOut(BaseModel):
     id: int
     title: str
     content: str
+    technology: str | None = None
+    difficulty: str | None = None
     order_index: int
     completed: bool = False
     state: NodeState

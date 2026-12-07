@@ -119,6 +119,8 @@ def _lesson(obj: Lesson) -> dict:
         "id": obj.id,
         "title": obj.title,
         "description": obj.description,
+        "technology": obj.technology,
+        "difficulty": obj.difficulty,
         "content": obj.content,
         "order_index": obj.order_index,
         "realm_id": obj.realm_id,
@@ -302,10 +304,6 @@ def update_track(
 def delete_track(track_id: int, db: Session = Depends(get_db)):
     db.delete(_get(db, LearningTrack, track_id, "Track"))
     db.commit()
-
-
-
-
 
 @router.get("/tracks/{track_id}/modules")
 def list_modules(
@@ -1016,7 +1014,7 @@ def student_progress(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.get("/stats")
-def admin_stats(db: Session = Depends(get_db)):
+def admin_stats(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     from datetime import datetime, timedelta, timezone
 
     now = datetime.now(timezone.utc)
@@ -1119,6 +1117,13 @@ def _audit(
     )
 
 
+SUPER_ADMIN_EMAIL = "cleftech02@gmail.com"
+
+
+def _is_designated_super_admin(user: User) -> bool:
+    return (user.email or "").strip().lower() == SUPER_ADMIN_EMAIL
+
+
 def _role_of(user: User) -> str:
     if not user.is_admin:
         return "learner"
@@ -1134,6 +1139,7 @@ def list_users(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     db: Session = Depends(get_db),
+    admin: User = Depends(require_admin),
 ):
     query = db.query(User)
 
@@ -1197,7 +1203,7 @@ def list_users(
 
 
 @router.get("/users/{user_id}")
-def get_user_detail(user_id: int, db: Session = Depends(get_db)):
+def get_user_detail(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     user = _get(db, User, user_id, "User")
     txns = (
         db.query(XpTransaction)
@@ -1244,6 +1250,20 @@ def update_user(
 ):
     user = _get(db, User, user_id, "User")
 
+    if _is_designated_super_admin(user):
+        if data.is_admin is False:
+            raise HTTPException(
+                status_code=400, detail="Cannot remove the designated Super Admin"
+            )
+        if data.admin_role is not None and data.admin_role != "super_admin":
+            raise HTTPException(
+                status_code=400, detail="Cannot change the designated Super Admin role"
+            )
+        if data.is_suspended is True:
+            raise HTTPException(
+                status_code=400, detail="Cannot suspend the designated Super Admin"
+            )
+
     previous = {
         "is_verified": user.is_verified,
         "is_admin": user.is_admin,
@@ -1288,8 +1308,6 @@ def update_user(
     elif data.suspended_reason is not None:
         user.suspended_reason = data.suspended_reason
 
-    db.commit()
-
     _audit(
         db,
         admin,
@@ -1328,6 +1346,11 @@ def delete_user(
 ):
     user = _get(db, User, user_id, "User")
 
+    if _is_designated_super_admin(user):
+        raise HTTPException(
+            status_code=400, detail="Cannot delete the designated Super Admin"
+        )
+
     if user.id == admin.id:
         raise HTTPException(status_code=400, detail="Cannot delete your own account")
 
@@ -1342,29 +1365,36 @@ def delete_user(
                 status_code=400, detail="Cannot remove the last administrator"
             )
 
-    if hard:
-        db.delete(user)
-    else:
-        user.is_suspended = True
-        from datetime import datetime, timezone
+    try:
+        if hard:
+            db.delete(user)
+        else:
+            user.is_suspended = True
+            from datetime import datetime, timezone
 
-        user.suspended_at = datetime.now(timezone.utc)
-        user.suspended_reason = "Soft-deleted by administrator"
+            user.suspended_at = datetime.now(timezone.utc)
+            user.suspended_reason = "Soft-deleted by administrator"
 
-    _audit(
-        db,
-        admin,
-        "user.delete" if hard else "user.soft_delete",
-        target_type="user",
-        target_id=user_id,
-        previous_value={"is_suspended": False},
-        new_value={"hard": hard},
-    )
-    db.commit()
+        _audit(
+            db,
+            admin,
+            "user.delete" if hard else "user.soft_delete",
+            target_type="user",
+            target_id=user_id,
+            previous_value={"is_suspended": False},
+            new_value={"hard": hard},
+        )
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Cannot permanently delete this user because related records exist",
+        )
 
 
 @router.get("/users/{user_id}/xp")
-def user_xp_history(user_id: int, db: Session = Depends(get_db)):
+def user_xp_history(user_id: int, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     _get(db, User, user_id, "User")
     rows = (
         db.query(XpTransaction)

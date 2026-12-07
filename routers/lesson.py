@@ -77,6 +77,8 @@ def list_lessons(
             title=lesson.title,
 
             content=lesson.content if state != LOCKED else "",
+            technology=lesson.technology,
+            difficulty=lesson.difficulty,
             order_index=lesson.order_index,
             completed=state == COMPLETED,
             state=state,

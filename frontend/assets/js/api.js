@@ -388,6 +388,178 @@ export const adminApi = {
     return request("/admin/tracks?page=1&page_size=100");
   },
 
+  track(id) {
+    return request(`/admin/tracks/${id}`);
+  },
+
+  createTrack(body) {
+    return request("/admin/tracks", { method: "POST", body });
+  },
+
+  updateTrack(id, body) {
+    return request(`/admin/tracks/${id}`, { method: "PATCH", body });
+  },
+
+  deleteTrack(id) {
+    return request(`/admin/tracks/${id}`, { method: "DELETE" });
+  },
+
+  trackModules(trackId) {
+    return request(`/admin/tracks/${trackId}/modules`);
+  },
+
+  createModule(trackId, body) {
+    return request(`/admin/tracks/${trackId}/modules`, { method: "POST", body });
+  },
+
+  updateModule(id, body) {
+    return request(`/admin/modules/${id}`, { method: "PATCH", body });
+  },
+
+  deleteModule(id) {
+    return request(`/admin/modules/${id}`, { method: "DELETE" });
+  },
+
+  moduleLessons(moduleId) {
+    return request(`/admin/modules/${moduleId}/lessons`);
+  },
+
+  lesson(id) {
+    return request(`/admin/lessons/${id}`);
+  },
+
+  createLesson(moduleId, body) {
+    return request(`/admin/modules/${moduleId}/lessons`, { method: "POST", body });
+  },
+
+  updateLesson(id, body) {
+    return request(`/admin/lessons/${id}`, { method: "PATCH", body });
+  },
+
+  deleteLesson(id) {
+    return request(`/admin/lessons/${id}`, { method: "DELETE" });
+  },
+
+  lessonContents(lessonId) {
+    return request(`/admin/lessons/${lessonId}/contents`);
+  },
+
+  createContent(lessonId, body) {
+    return request(`/admin/lessons/${lessonId}/contents`, { method: "POST", body });
+  },
+
+  updateContent(id, body) {
+    return request(`/admin/contents/${id}`, { method: "PATCH", body });
+  },
+
+  deleteContent(id) {
+    return request(`/admin/contents/${id}`, { method: "DELETE" });
+  },
+
+  quiz(id) {
+    return request(`/admin/quizzes/${id}`);
+  },
+
+  createQuiz(lessonId, body) {
+    return request(`/admin/lessons/${lessonId}/quizzes`, { method: "POST", body });
+  },
+
+  createExam(moduleId, body) {
+    return request(`/admin/modules/${moduleId}/exam`, { method: "POST", body });
+  },
+
+  updateQuiz(id, body) {
+    return request(`/admin/quizzes/${id}`, { method: "PATCH", body });
+  },
+
+  deleteQuiz(id) {
+    return request(`/admin/quizzes/${id}`, { method: "DELETE" });
+  },
+
+  createQuestion(quizId, body) {
+    return request(`/admin/quizzes/${quizId}/questions`, { method: "POST", body });
+  },
+
+  updateQuestion(id, body) {
+    return request(`/admin/questions/${id}`, { method: "PATCH", body });
+  },
+
+  deleteQuestion(id) {
+    return request(`/admin/questions/${id}`, { method: "DELETE" });
+  },
+
+  createOption(questionId, body) {
+    return request(`/admin/questions/${questionId}/options`, { method: "POST", body });
+  },
+
+  updateOption(id, body) {
+    return request(`/admin/options/${id}`, { method: "PATCH", body });
+  },
+
+  deleteOption(id) {
+    return request(`/admin/options/${id}`, { method: "DELETE" });
+  },
+
+  quizAttempts(quizId) {
+    return request(`/admin/quizzes/${quizId}/attempts`);
+  },
+
+  exercises() {
+    return request("/admin/exercises");
+  },
+
+  createExercise(lessonId, body) {
+    return request(`/admin/lessons/${lessonId}/exercises`, { method: "POST", body });
+  },
+
+  updateExercise(id, body) {
+    return request(`/admin/exercises/${id}`, { method: "PATCH", body });
+  },
+
+  deleteExercise(id) {
+    return request(`/admin/exercises/${id}`, { method: "DELETE" });
+  },
+
+  projects() {
+    return request("/admin/projects");
+  },
+
+  createProject(body) {
+    return request("/admin/projects", { method: "POST", body });
+  },
+
+  updateProject(id, body) {
+    return request(`/admin/projects/${id}`, { method: "PATCH", body });
+  },
+
+  deleteProject(id) {
+    return request(`/admin/projects/${id}`, { method: "DELETE" });
+  },
+
+  projectSubmissions() {
+    return request("/admin/project-submissions");
+  },
+
+  reviewSubmission(id, body) {
+    return request(`/admin/project-submissions/${id}`, { method: "PATCH", body });
+  },
+
+  badges() {
+    return request("/admin/badges");
+  },
+
+  createBadge(body) {
+    return request("/admin/badges", { method: "POST", body });
+  },
+
+  updateBadge(id, body) {
+    return request(`/admin/badges/${id}`, { method: "PATCH", body });
+  },
+
+  deleteBadge(id) {
+    return request(`/admin/badges/${id}`, { method: "DELETE" });
+  },
+
   sendAnnouncement(input) {
     return request("/admin/announcements", { method: "POST", body: input });
   },

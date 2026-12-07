@@ -40,6 +40,8 @@ class Lesson(Base):
 
     title: Mapped[str] = mapped_column(String(150))
 
+    technology: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    difficulty: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 

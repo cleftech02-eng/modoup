@@ -51,5 +51,3 @@ def downgrade() -> None:
     op.drop_column("users", "suspended_at")
     op.drop_column("users", "is_suspended")
     op.drop_column("users", "admin_role")
-PY
-

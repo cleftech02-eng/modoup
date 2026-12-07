@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="assets/js/theme-init.js"></script>
-    <title>Admin · MODO UP</title>
-    <meta name="description" content="MODO UP administration: platform stats, learners and learning tracks." />
+    <title>Admin Command Centre · MODO UP</title>
+    <meta name="description" content="MODO UP administration command centre." />
     <link rel="icon" href="assets/img/favicon.png" type="image/png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,89 +17,307 @@
     <link rel="stylesheet" href="assets/css/app.css" />
     <link rel="stylesheet" href="assets/css/theme.css" />
     <link rel="stylesheet" href="assets/css/motion.css" />
+    <style>
+      *, *::before, *::after { box-sizing: border-box; }
+      .admin-shell { display: flex; min-height: 100vh; }
+      img, table { max-width: 100%; }
+      .admin-sidebar { width: 240px; background: #fff; border-right: 1px solid #e5e7eb; padding: 1rem; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+      .admin-menu-toggle { display: none; margin-bottom: 1rem; }
+      .admin-backdrop { display: none; }
+      @media (max-width: 768px) {
+        .admin-menu-toggle { display: inline-block; }
+        .admin-sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); transition: transform .2s ease; z-index: 50; height: 100vh; box-shadow: 2px 0 8px rgba(0,0,0,.1); }
+        .admin-sidebar.open { transform: translateX(0); }
+        .admin-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 40; }
+        .admin-main { padding: 1rem; }
+        .admin-form { max-width: 100%; }
+        .admin-stats { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+      }
+      .admin-sidebar h2 { font-size: 1rem; margin: 0 0 .75rem; color: #4263EB; }
+      .admin-nav { list-style: none; padding: 0; margin: 0; }
+      .admin-nav li { margin: 2px 0; }
+      .admin-nav a { display: block; padding: 8px 10px; border-radius: 8px; color: #212529; text-decoration: none; font-size: .9rem; }
+      .admin-nav a.active, .admin-nav a:hover { background: #eef2ff; color: #4263EB; }
+      .admin-main { flex: 1; padding: 1.5rem; max-width: 1200px; min-width: 0; }
+      .admin-section { display: none; }
+      .admin-section.active { display: block; }
+      .admin-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+      .admin-table-wrap { overflow-x: auto; }
+      .admin-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+      .admin-table th, .admin-table td { padding: 8px 10px; border-bottom: 1px solid #f1f3f9; text-align: left; }
+      .admin-table th { background: #f8f9fa; font-weight: 600; }
+      .admin-row-actions button { margin-right: 4px; }
+      .admin-form { display: grid; gap: .5rem; max-width: 520px; }
+      .admin-form input, .admin-form textarea, .admin-form select { padding: 8px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit; }
+      .admin-form button { justify-self: start; }
+      .admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+      .admin-stat { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: .75rem; }
+      .admin-stat__value { font-size: 1.4rem; font-weight: 700; color: #4263EB; }
+      .admin-stat__label { font-size: .8rem; color: #6b7280; }
+      .admin-guard { padding: 2rem; text-align: center; }
+      /* mobile sidebar handled by the earlier media query */
+    </style>
   </head>
   <body>
-    <div class="app-layout">
-      <aside class="sidebar" data-shell="sidebar"></aside>
+    <div class="admin-shell">
+      <button class="btn btn--ghost admin-menu-toggle" id="admin-menu-toggle">Menu</button>
+      <div class="admin-backdrop" id="admin-backdrop"></div>
+      <aside class="admin-sidebar" id="admin-sidebar">
+        <h2>Admin Command Centre</h2>
+        <ul class="admin-nav">
+          <li><a href="#overview" data-section="overview" class="active">Overview</a></li>
+          <li><a href="#learners" data-section="learners">Learners</a></li>
+          <li><a href="#xp" data-section="xp">XP Management</a></li>
+          <li><a href="#curriculum" data-section="curriculum">Curriculum</a></li>
+          <li><a href="#realms" data-section="realms">Realms</a></li>
+          <li><a href="#tracks" data-section="tracks">Learning Tracks</a></li>
+          <li><a href="#modules" data-section="modules">Modules</a></li>
+          <li><a href="#lessons" data-section="lessons">Lessons</a></li>
+          <li><a href="#quizzes" data-section="quizzes">Quizzes & Exams</a></li>
+          <li><a href="#exercises" data-section="exercises">Exercises</a></li>
+          <li><a href="#projects" data-section="projects">Projects</a></li>
+          <li><a href="#submissions" data-section="submissions">Project Submissions</a></li>
+          <li><a href="#badges" data-section="badges">Badges</a></li>
+          <li><a href="#announcements" data-section="announcements">Announcements</a></li>
+          <li><a href="#audit" data-section="audit">Audit Logs</a></li>
+          <li><a href="#settings" data-section="settings">Settings</a></li>
+        </ul>
+        <div style="margin-top:1rem">
+          <a class="btn btn--ghost btn--sm" href="dashboard.html">Back to home</a>
+        </div>
+      </aside>
 
-      <div class="app-main">
-        <header class="topbar" data-shell="topbar"></header>
+      <main class="admin-main">
+        <section id="overview" class="admin-section active">
+          <h1>Overview</h1>
+          <div class="admin-stats" id="overview-stats"></div>
+          <div class="admin-card">
+            <h3>Recent registrations</h3>
+            <div id="overview-recent"></div>
+          </div>
+        </section>
 
-        <main class="page">
-          <div class="page-head">
-            <div>
-              <h1>Admin</h1>
-              <p class="page-head__sub">Platform health, learners and course tracks.</p>
+        <section id="learners" class="admin-section">
+          <h1>Learners</h1>
+          <div class="admin-card">
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
+              <input id="learner-search" placeholder="Search name/email" />
+              <select id="learner-status"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
+              <button class="btn btn--brand btn--sm" id="learner-search-btn">Search</button>
             </div>
-            <a class="btn btn--ghost btn--sm" href="dashboard.html">Back to home</a>
+            <div class="admin-table-wrap"><table class="admin-table" id="learners-table"></table></div>
+            <div id="learner-detail" class="admin-card" style="display:none"></div>
           </div>
+        </section>
 
-          <section class="admin-guard" data-admin-guard hidden>
-            <h2>Administrators only</h2>
-            <p class="muted">
-              This area is restricted to accounts with administrator access.
-            </p>
-            <a class="btn btn--brand" href="dashboard.html">Go home</a>
-          </section>
-
-          <div data-admin-body hidden>
-            <section class="admin-stats" data-admin-stats aria-live="polite"></section>
-
-            <section class="card" aria-labelledby="admin-learners-title">
-              <div class="card__head">
-                <h2 id="admin-learners-title">Learners</h2>
-                <span class="small muted" data-admin-learners-count></span>
-              </div>
-              <div class="admin-table-wrap">
-                <table class="admin-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">#</th>
-                      <th scope="col">Name</th>
-                      <th scope="col">Email</th>
-                      <th scope="col">Level</th>
-                      <th scope="col">XP</th>
-                      <th scope="col">Lessons</th>
-                      <th scope="col">Badges</th>
-                    </tr>
-                  </thead>
-                  <tbody data-admin-learners>
-                    <tr><td colspan="7" class="muted small">Loading learners...</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section class="card" aria-labelledby="admin-announcements-title">
-              <div class="card__head">
-                <h2 id="admin-announcements-title">Platform announcements</h2>
-              </div>
-              <p class="small muted">Sent only to learners who opted in.</p>
-              <div class="auth-field" style="margin:.4rem 0">
-                <input type="text" data-announcement-subject placeholder="Subject" />
-              </div>
-              <div class="auth-field" style="margin:.4rem 0">
-                <textarea data-announcement-content placeholder="Message" rows="4"></textarea>
-              </div>
-              <button class="btn btn--brand btn--sm" type="button" data-announcement-submit>Send announcement</button>
-              <div class="alert alert--info" data-announcement-result hidden></div>
-            </section>
-
-            <section class="card" aria-labelledby="admin-tracks-title">
-              <div class="card__head">
-                <h2 id="admin-tracks-title">Learning tracks</h2>
-                <span class="small muted" data-admin-tracks-count></span>
-              </div>
-              <div class="admin-tracks" data-admin-tracks aria-live="polite"></div>
-            </section>
+        <section id="xp" class="admin-section">
+          <h1>XP Management</h1>
+          <div class="admin-card">
+            <p class="muted small">Select a learner from the Learners tab first, then adjust XP here.</p>
+            <div class="admin-form">
+              <input id="xp-user-id" placeholder="User ID" />
+              <input id="xp-amount" type="number" placeholder="Amount (positive award, negative deduct)" />
+              <input id="xp-reason" placeholder="Reason" />
+              <input id="xp-source" placeholder="Source type (optional)" />
+              <button class="btn btn--brand btn--sm" id="xp-adjust-btn">Adjust XP</button>
+            </div>
+            <div id="xp-result" class="muted small"></div>
+            <div id="xp-history" class="admin-table-wrap"></div>
           </div>
-        </main>
-      </div>
+        </section>
+
+        <section id="curriculum" class="admin-section">
+          <h1>Curriculum Hierarchy</h1>
+          <div class="admin-card">
+            <p class="muted small">Realm → Track → Module → Lesson</p>
+            <div id="curriculum-tree"></div>
+          </div>
+        </section>
+
+        <section id="realms" class="admin-section">
+          <h1>Realms</h1>
+          <div class="admin-card">
+            <h3>Create Realm</h3>
+            <form class="admin-form" id="realm-form">
+              <input name="name" placeholder="Name" required />
+              <input name="slug" placeholder="Slug" required />
+              <textarea name="description" placeholder="Description"></textarea>
+              <input name="order_index" type="number" placeholder="Order" value="0" />
+              <button class="btn btn--brand btn--sm" type="submit">Create</button>
+            </form>
+          </div>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="realms-table"></table></div></div>
+        </section>
+
+        <section id="tracks" class="admin-section">
+          <h1>Learning Tracks</h1>
+          <div class="admin-card">
+            <h3>Create Track</h3>
+            <form class="admin-form" id="track-form">
+              <input name="name" placeholder="Name" required />
+              <input name="slug" placeholder="Slug" required />
+              <textarea name="description" placeholder="Description"></textarea>
+              <input name="realm_id" type="number" placeholder="Realm ID" required />
+              <input name="xp_reward" type="number" placeholder="XP reward" value="0" />
+              <label><input name="is_published" type="checkbox" checked /> Published</label>
+              <button class="btn btn--brand btn--sm" type="submit">Create</button>
+            </form>
+          </div>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="tracks-table"></table></div></div>
+        </section>
+
+        <section id="modules" class="admin-section">
+          <h1>Modules</h1>
+          <div class="admin-card">
+            <h3>Create Module (needs track id)</h3>
+            <form class="admin-form" id="module-form">
+              <input name="track_id" type="number" placeholder="Track ID" required />
+              <input name="title" placeholder="Title" required />
+              <textarea name="description" placeholder="Description"></textarea>
+              <input name="order_index" type="number" placeholder="Order" value="0" />
+              <input name="xp_reward" type="number" placeholder="XP reward" value="0" />
+              <label><input name="is_published" type="checkbox" checked /> Published</label>
+              <button class="btn btn--brand btn--sm" type="submit">Create</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Load modules for a track</h3>
+            <input id="modules-track-id" type="number" placeholder="Track ID" />
+            <button class="btn btn--brand btn--sm" id="modules-load-btn">Load</button>
+            <div class="admin-table-wrap"><table class="admin-table" id="modules-table"></table></div>
+          </div>
+        </section>
+
+        <section id="lessons" class="admin-section">
+          <h1>Lessons</h1>
+          <div class="admin-card">
+            <h3>Create Lesson (needs module id)</h3>
+            <form class="admin-form" id="lesson-form">
+              <input name="module_id" type="number" placeholder="Module ID" required />
+              <input name="title" placeholder="Title" required />
+              <select name="technology">
+                <option value="">Technology (optional)</option>
+                <option>HTML</option><option>CSS</option><option>JavaScript</option>
+                <option>Python</option><option>FastAPI</option><option>React</option>
+                <option>SQL</option><option>PostgreSQL</option><option>Git</option>
+                <option>Linux</option><option>Networking</option><option>Figma</option>
+                <option>Data Analysis</option>
+              </select>
+              <select name="difficulty">
+                <option value="">Difficulty (optional)</option>
+                <option>Beginner</option><option>Intermediate</option><option>Advanced</option>
+              </select>
+              <textarea name="description" placeholder="Description"></textarea>
+              <textarea name="content" placeholder="Lesson content" required rows="4"></textarea>
+              <input name="xp_reward" type="number" placeholder="XP reward" value="10" />
+              <input name="order_index" type="number" placeholder="Order" value="0" />
+              <input name="estimated_minutes" type="number" placeholder="Estimated minutes" />
+              <label><input name="is_published" type="checkbox" /> Published</label>
+              <button class="btn btn--brand btn--sm" type="submit">Create</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Load lessons for a module</h3>
+            <input id="lessons-module-id" type="number" placeholder="Module ID" />
+            <button class="btn btn--brand btn--sm" id="lessons-load-btn">Load</button>
+            <div class="admin-table-wrap"><table class="admin-table" id="lessons-table"></table></div>
+          </div>
+        </section>
+
+        <section id="quizzes" class="admin-section">
+          <h1>Quizzes & Exams</h1>
+          <div class="admin-card">
+            <h3>Create Quiz</h3>
+            <form class="admin-form" id="quiz-form">
+              <input name="title" placeholder="Title" required />
+              <textarea name="description" placeholder="Description"></textarea>
+              <input name="lesson_id" type="number" placeholder="Lesson ID (optional)" />
+              <input name="module_id" type="number" placeholder="Module ID (optional, for exam)" />
+              <select name="quiz_type"><option value="lesson">Lesson quiz</option><option value="phase_exam">Phase exam</option></select>
+              <input name="passing_score" type="number" placeholder="Passing score %" value="70" />
+              <input name="xp_reward" type="number" placeholder="XP reward" value="0" />
+              <input name="time_limit_minutes" type="number" placeholder="Time limit (min)" />
+              <label><input name="is_published" type="checkbox" checked /> Published</label>
+              <button class="btn btn--brand btn--sm" type="submit">Create</button>
+            </form>
+          </div>
+          <div class="admin-card">
+            <h3>Load quizzes for a lesson</h3>
+            <input id="quiz-lesson-id" type="number" placeholder="Lesson ID" />
+            <button class="btn btn--brand btn--sm" id="quiz-load-btn">Load</button>
+            <div id="quiz-list"></div>
+          </div>
+          <div class="admin-card" id="quiz-editor" style="display:none">
+            <h3>Quiz Editor</h3>
+            <div id="quiz-editor-body"></div>
+            <h4>Add Question</h4>
+            <form class="admin-form" id="question-form">
+              <input name="quiz_id" type="number" placeholder="Quiz ID" required />
+              <textarea name="prompt" placeholder="Question text" required rows="2"></textarea>
+              <select name="question_type"><option value="single">Single correct</option><option value="multiple">Multiple correct</option></select>
+              <input name="points" type="number" placeholder="Points" value="1" />
+              <textarea name="explanation" placeholder="Explanation (optional)" rows="2"></textarea>
+              <input name="order_index" type="number" placeholder="Order" value="0" />
+              <button class="btn btn--brand btn--sm" type="submit">Add Question</button>
+            </form>
+            <h4>Add Option to a Question</h4>
+            <form class="admin-form" id="option-form">
+              <input name="question_id" type="number" placeholder="Question ID" required />
+              <input name="text" placeholder="Option text" required />
+              <label><input name="is_correct" type="checkbox" /> Correct</label>
+              <input name="order_index" type="number" placeholder="Order" value="0" />
+              <button class="btn btn--brand btn--sm" type="submit">Add Option</button>
+            </form>
+          </div>
+        </section>
+
+        <section id="exercises" class="admin-section">
+          <h1>Exercises</h1>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="exercises-table"></table></div></div>
+        </section>
+
+        <section id="projects" class="admin-section">
+          <h1>Projects</h1>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="projects-table"></table></div></div>
+        </section>
+
+        <section id="submissions" class="admin-section">
+          <h1>Project Submissions</h1>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="submissions-table"></table></div></div>
+        </section>
+
+        <section id="badges" class="admin-section">
+          <h1>Badges</h1>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="badges-table"></table></div></div>
+        </section>
+
+        <section id="announcements" class="admin-section">
+          <h1>Announcements</h1>
+          <div class="admin-card">
+            <div class="admin-form">
+              <input id="ann-subject" placeholder="Subject" />
+              <textarea id="ann-content" placeholder="Message" rows="4"></textarea>
+              <button class="btn btn--brand btn--sm" id="ann-send">Send</button>
+            </div>
+            <div id="ann-result" class="muted small"></div>
+          </div>
+        </section>
+
+        <section id="audit" class="admin-section">
+          <h1>Audit Logs</h1>
+          <div class="admin-card"><div class="admin-table-wrap"><table class="admin-table" id="audit-table"></table></div></div>
+        </section>
+
+        <section id="settings" class="admin-section">
+          <h1>Settings</h1>
+          <div class="admin-card"><p class="muted small">Settings with backend support will appear here.</p></div>
+        </section>
+      </main>
     </div>
 
     <script src="assets/js/theme.js"></script>
     <script src="assets/js/env.js"></script>
-    <script type="module" src="assets/js/pages/admin.js?v=2"></script>
+    <script type="module" src="assets/js/pages/admin.js?v=3"></script>
     <script type="module" src="assets/js/motion.js"></script>
   </body>
 </html>
